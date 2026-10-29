@@ -1,0 +1,12 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Data requests{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Data subject requests</h1>
+  <p class="text-muted-foreground">Reply within one month (GDPR Art. 12(3)). Completing an erasure request deletes all the person's cases and anonymises the account.</p></div>
+<div class="card overflow-hidden"><div class="overflow-x-auto"><table class="table">
+  <thead><tr><th>Person</th><th>Request</th><th>Note</th><th>Due</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for r in requests %}<tr>
+    <td>{{ r.user_email }}</td><td>{{ r.get_kind_display }}</td><td class="max-w-64 text-xs">{{ r.note|default:"—" }}</td><td>{{ r.due_date|nice_date }}</td><td>{% badge r.status r.get_status_display %}</td>
+    <td class="text-right">{% if r.status == 'open' %}<form method="post" action="{% url 'console:complete_request' r.pk %}">{% csrf_token %}<button class="btn btn-outline btn-sm">{% icon 'check' %} {% if r.kind == 'erasure' %}Delete and complete{% else %}Mark completed{% endif %}</button></form>{% endif %}</td>
+  </tr>{% empty %}<tr><td colspan="6" class="text-muted-foreground">No requests.</td></tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

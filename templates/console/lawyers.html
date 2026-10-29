@@ -1,0 +1,17 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Lawyer verification{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Lawyer verification</h1>
+  <p class="text-muted-foreground">Check each registration in the federal lawyer directory (bea-brak.de / rechtsanwaltsregister.org) before verifying.</p></div>
+<div class="card overflow-hidden"><div class="overflow-x-auto"><table class="table">
+  <thead><tr><th>Lawyer</th><th>Areas and titles</th><th>Languages</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
+  <tbody>{% for lp in profiles %}<tr>
+    <td><span class="font-medium">{{ lp.user.full_name }}</span><br><span class="text-muted-foreground text-xs">{{ lp.firm_name }} · {{ lp.city }} · {{ lp.bar_chamber }}</span></td>
+    <td class="text-xs">{{ lp.area_names|join:", " }}{% if lp.specialist_titles %}<br><span class="text-muted-foreground">{{ lp.specialist_title_names|join:", " }}</span>{% endif %}</td>
+    <td class="text-xs">{{ lp.language_names|join:", " }}</td>
+    <td class="text-xs">{{ lp.weekly_capacity }}/week · {{ lp.typical_response_hours }} h</td>
+    <td>{% badge lp.verification lp.get_verification_display %}</td>
+    <td class="text-right whitespace-nowrap">{% if lp.verification != 'verified' %}<form method="post" action="{% url 'console:verify_lawyer' lp.pk %}" class="inline">{% csrf_token %}<button name="decision" value="verify" class="btn btn-outline btn-sm">{% icon 'badge-check' %} Verify</button></form>{% endif %}
+      {% if lp.verification != 'rejected' %}<form method="post" action="{% url 'console:verify_lawyer' lp.pk %}" class="inline">{% csrf_token %}<button name="decision" value="reject" class="btn btn-ghost btn-sm">Reject</button></form>{% endif %}</td>
+  </tr>{% endfor %}</tbody></table></div></div>
+{% endblock %}

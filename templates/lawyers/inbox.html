@@ -1,0 +1,33 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Case inbox{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div class="flex flex-col gap-1">
+    <h1 class="font-serif text-3xl font-semibold">Case inbox</h1>
+    <p class="text-muted-foreground">{{ lp.firm_name }} · sorted by the nearest deadline.</p>
+  </div>
+  <div class="flex flex-wrap gap-2">
+    {% badge lp.verification lp.get_verification_display %}
+    {% if lp.accepting_cases %}{% badge 'ok' 'Accepting cases' %}{% else %}{% badge 'missing' 'Not accepting cases' %}{% endif %}
+    <span class="chip bg-muted">{{ lp.free_capacity }} of {{ lp.weekly_capacity }} free this week</span>
+  </div>
+</div>
+{% if not lp.is_verified %}
+<div class="bg-warning-soft flex gap-2 rounded-xl border p-4 text-sm">{% icon 'clock' 'size-4 mt-0.5' %} Your registration is being checked against the federal lawyer directory. People can find you once it is verified.</div>
+{% endif %}
+
+<section class="flex flex-col gap-3">
+  <h2 class="font-serif text-xl font-semibold">New requests <span class="text-muted-foreground text-base">({{ requested|length }})</span></h2>
+  {% include "lawyers/_rows.html" with rows=requested empty="No new requests." %}
+</section>
+<section class="flex flex-col gap-3">
+  <h2 class="font-serif text-xl font-semibold">Active mandates <span class="text-muted-foreground text-base">({{ active|length }})</span></h2>
+  {% include "lawyers/_rows.html" with rows=active empty="No active mandates." %}
+</section>
+{% if closed %}
+<section class="flex flex-col gap-3">
+  <h2 class="font-serif text-xl font-semibold">Recently closed</h2>
+  {% include "lawyers/_rows.html" with rows=closed empty="" %}
+</section>
+{% endif %}
+{% endblock %}

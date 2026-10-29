@@ -1,0 +1,50 @@
+{% extends "base.html" %}{% load ui %}
+{% block body %}
+<div class="flex min-h-dvh flex-col lg:flex-row">
+  <aside class="bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:flex lg:h-dvh lg:w-64 lg:shrink-0 lg:flex-col">
+    <div class="flex h-16 items-center justify-between px-4">
+      {% if user.is_lawyer %}{% include "partials/brand.html" with inverted=True sub="Law firm" %}{% elif user.is_platform_admin %}{% include "partials/brand.html" with inverted=True sub="Admin console" %}{% else %}{% include "partials/brand.html" with inverted=True sub="Your cases" %}{% endif %}
+      <button type="button" class="btn btn-ghost text-sidebar-foreground hover:bg-sidebar-accent lg:hidden" data-sidebar-toggle aria-label="Menu">{% icon 'menu' 'size-5' %}</button>
+    </div>
+    <nav id="sidebar" class="hidden flex-1 flex-col gap-1 px-3 pb-4 lg:flex" aria-label="Main">
+      {% with p=request.path %}
+      {% if user.is_client %}
+        <a class="nav-link {% if p == '/app/' %}nav-active{% endif %}" href="{% url 'cases:dashboard' %}">{% icon 'inbox' %} My cases</a>
+        <a class="nav-link {% if '/cases/new' in p %}nav-active{% endif %}" href="{% url 'cases:new' %}">{% icon 'plus' %} Start a new case</a>
+        <a class="nav-link {% if '/privacy' in p %}nav-active{% endif %}" href="{% url 'cases:privacy' %}">{% icon 'shield-check' %} Privacy and my data</a>
+      {% elif user.is_lawyer %}
+        <a class="nav-link {% if p == '/lawyer/' or '/lawyer/cases' in p %}nav-active{% endif %}" href="{% url 'lawyers:inbox' %}">{% icon 'inbox' %} Case inbox</a>
+        <a class="nav-link {% if '/profile' in p %}nav-active{% endif %}" href="{% url 'lawyers:profile' %}">{% icon 'user-round' %} Profile and matching</a>
+      {% elif user.is_platform_admin %}
+        <a class="nav-link {% if p == '/console/' %}nav-active{% endif %}" href="{% url 'console:overview' %}">{% icon 'activity' %} Overview</a>
+        <a class="nav-link {% if '/console/lawyers' in p %}nav-active{% endif %}" href="{% url 'console:lawyers' %}">{% icon 'badge-check' %} Lawyer verification</a>
+        <a class="nav-link {% if '/ai-review' in p %}nav-active{% endif %}" href="{% url 'console:ai_review' %}">{% icon 'sparkles' %} AI review</a>
+        <a class="nav-link {% if '/requests' in p %}nav-active{% endif %}" href="{% url 'console:requests' %}">{% icon 'scroll-text' %} Data requests</a>
+        <a class="nav-link {% if '/audit' in p %}nav-active{% endif %}" href="{% url 'console:audit' %}">{% icon 'list-checks' %} Audit log</a>
+      {% endif %}
+      {% endwith %}
+      <div class="mt-auto flex flex-col gap-2 border-t border-sidebar-accent pt-4">
+        <div class="flex items-center gap-3 px-2">
+          <span class="bg-sidebar-accent flex size-9 items-center justify-center rounded-full text-xs font-semibold">{{ user.initials }}</span>
+          <span class="flex min-w-0 flex-col">
+            <span class="truncate text-sm font-medium">{{ user.full_name }}</span>
+            <span class="text-sidebar-muted truncate text-xs">{{ user.email }}</span>
+          </span>
+        </div>
+        <div class="grid grid-cols-2 gap-1">
+          <button type="button" class="nav-link whitespace-nowrap" data-theme-toggle>{% icon 'moon' %} Theme</button>
+          <form method="post" action="{% url 'accounts:sign_out' %}">{% csrf_token %}
+            <button class="nav-link w-full whitespace-nowrap" type="submit">{% icon 'log-out' %} Sign out</button>
+          </form>
+        </div>
+      </div>
+    </nav>
+  </aside>
+  <main class="min-w-0 flex-1">
+    {% if DEMO_MODE %}<div class="bg-accent text-accent-foreground px-4 py-1.5 text-center text-xs">Demo with invented data. Do not enter real personal information.</div>{% endif %}
+    <div class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+</div>
+{% endblock %}

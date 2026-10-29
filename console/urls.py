@@ -1,0 +1,17 @@
+from django.urls import path
+
+from . import views
+
+app_name = "console"
+urlpatterns = [
+    path("", views.overview, name="overview"),
+    path("ai-test/", views.ai_test, name="ai_test"),
+    path("lawyers/", views.lawyers, name="lawyers"),
+    path("lawyers/<int:pk>/verify/", views.verify_lawyer, name="verify_lawyer"),
+    path("ai-review/", views.ai_review, name="ai_review"),
+    path("ai-review/<int:pk>/done/", views.mark_reviewed, name="mark_reviewed"),
+    path("requests/", views.data_requests, name="requests"),
+    path("requests/<int:pk>/complete/", views.complete_request, name="complete_request"),
+    path("audit/", views.audit, name="audit"),
+    path("reset-demo/", views.reset_demo, name="reset_demo"),
+]

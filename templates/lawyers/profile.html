@@ -1,0 +1,29 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Profile and matching{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-1">
+  <h1 class="font-serif text-3xl font-semibold">Profile and matching</h1>
+  <p class="text-muted-foreground">These facts decide which cases you are shown for. Profiles are factual; there is no paid ranking (§43b BRAO).</p>
+</div>
+<form method="post" class="grid gap-6 lg:grid-cols-2" novalidate>{% csrf_token %}
+  <section class="card flex flex-col gap-4 p-5">
+    <h2 class="font-semibold">Practice</h2>
+    {% include "partials/field.html" with field=form.firm_name %}
+    <div class="grid gap-4 sm:grid-cols-2">{% include "partials/field.html" with field=form.city %}{% include "partials/field.html" with field=form.district %}</div>
+    {% include "partials/field.html" with field=form.bio %}
+    <div class="grid gap-4 sm:grid-cols-3">{% include "partials/field.html" with field=form.years_experience %}{% include "partials/field.html" with field=form.weekly_capacity %}{% include "partials/field.html" with field=form.typical_response_hours %}</div>
+    {% include "partials/field.html" with field=form.accepting_cases %}
+    {% include "partials/field.html" with field=form.offers_video %}
+    {% include "partials/field.html" with field=form.accepts_legal_aid %}
+    <fieldset><legend class="label mb-2">Languages</legend><div class="checklist grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">{% for cb in form.languages %}<label class="flex items-center gap-2">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>{% for e in form.languages.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</fieldset>
+  </section>
+  <section class="card flex flex-col gap-4 p-5">
+    <h2 class="font-semibold">What you handle</h2>
+    <fieldset><legend class="label mb-2">Areas of law</legend><div class="checklist grid gap-1.5 text-sm sm:grid-cols-2">{% for cb in form.areas %}<label class="flex items-center gap-2">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>{% for e in form.areas.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</fieldset>
+    <fieldset><legend class="label mb-2">Specialist titles (Fachanwalt)</legend><div class="checklist grid gap-1.5 text-sm sm:grid-cols-2">{% for cb in form.specialist_titles %}<label class="flex items-center gap-2">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>{% for e in form.specialist_titles.errors %}<p class="field-error">{{ e }}</p>{% endfor %}</fieldset>
+    {% include "partials/field.html" with field=form.case_types %}
+    <p class="help">Hold Ctrl (Windows) or Cmd (Mac) to select several.</p>
+  </section>
+  <div class="lg:col-span-2"><button class="btn btn-primary" type="submit">Save profile</button></div>
+</form>
+{% endblock %}

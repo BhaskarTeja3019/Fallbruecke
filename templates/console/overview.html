@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Admin overview{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Overview</h1>
+    <p class="text-muted-foreground">Metadata only. Admins cannot read case content.</p></div>
+  {% if DEMO_MODE %}
+  <form method="post" action="{% url 'console:reset_demo' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{% icon 'refresh-cw' %} Reset demo data</button></form>
+  {% endif %}
+</div>
+<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">Cases</span><span class="font-serif text-3xl font-semibold">{{ stats.cases }}</span><span class="help">{{ stats.people }} people</span></div>
+  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">Verified lawyers</span><span class="font-serif text-3xl font-semibold">{{ stats.lawyers }}</span><a class="help link" href="{% url 'console:lawyers' %}">{{ stats.pending_lawyers }} waiting for verification</a></div>
+  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">AI review queue</span><span class="font-serif text-3xl font-semibold">{{ stats.review }}</span><a class="help link" href="{% url 'console:ai_review' %}">Open queue</a></div>
+  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">Open data requests</span><span class="font-serif text-3xl font-semibold">{{ stats.open_requests }}</span><a class="help link" href="{% url 'console:requests' %}">Reply within one month</a></div>
+</div>
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card flex flex-col gap-4 p-5">
+    <div class="flex items-center justify-between gap-2"><h2 class="font-semibold">AI service</h2>{% if ai.provider == 'llm' %}{% badge 'active' 'AI model' %}{% else %}{% badge 'draft' 'Rules only' %}{% endif %}</div>
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+      <dt class="text-muted-foreground">Provider</dt><dd>{% if ai.provider == 'llm' %}OpenAI-compatible API{% else %}Built-in rules (no AI){% endif %}</dd>
+      {% if ai.provider == 'llm' %}<dt class="text-muted-foreground">Address</dt><dd class="break-all">{{ ai.base_url }}</dd><dt class="text-muted-foreground">Model</dt><dd>{{ ai.model }}</dd><dt class="text-muted-foreground">API key</dt><dd>{% if ai.has_key %}set{% else %}none{% endif %}</dd>{% endif %}
+    </dl>
+    <div id="ai-status" class="text-sm"></div>
+    {% if ai.provider == 'llm' %}
+    <button class="btn btn-outline btn-sm w-fit" hx-post="{% url 'console:ai_test' %}" hx-target="#ai-status" hx-indicator="#ai-spin">{% icon 'activity' %} Test connection <span id="ai-spin" class="htmx-indicator">{% icon 'loader-circle' 'size-4 spin' %}</span></button>
+    {% else %}<p class="help">To use an AI model, set AI_PROVIDER=llm in the .env file (see README).</p>{% endif %}
+  </section>
+  <section class="card flex flex-col gap-3 p-5">
+    <h2 class="font-semibold">Cases by area</h2>
+    <ul class="flex flex-col gap-2 text-sm">{% for name, n in by_area %}<li class="flex items-center justify-between"><span>{{ name }}</span><span class="font-mono">{{ n }}</span></li>{% empty %}<li class="text-muted-foreground">No cases yet.</li>{% endfor %}</ul>
+    <div class="mt-2 flex items-center justify-between rounded-lg border p-3 text-sm"><span>Audit chain ({{ chain.count }} events)</span>{% if chain.ok %}{% badge 'ok' 'Intact' %}{% else %}{% badge 'conflict' 'Broken' %}{% endif %}</div>
+  </section>
+</div>
+{% endblock %}

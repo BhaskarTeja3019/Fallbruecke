@@ -1,0 +1,274 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Legal case preparation{% endblock %}
+{% block body %}
+<header class="bg-sidebar text-sidebar-foreground sticky top-0 z-40">
+  <div class="mx-auto flex h-16 max-w-6xl items-center gap-6 px-4">
+    {% include "partials/brand.html" with inverted=True sub="Legal case preparation" %}
+    <nav class="text-sidebar-muted ml-4 hidden items-center gap-5 text-sm lg:flex" aria-label="Sections">
+      <a href="#problems" class="hover:text-sidebar-foreground">What we solve</a>
+      <a href="#how" class="hover:text-sidebar-foreground">How it works</a>
+      <a href="#areas" class="hover:text-sidebar-foreground">Areas of law</a>
+      <a href="#privacy" class="hover:text-sidebar-foreground">Privacy and law</a>
+      <a href="#faq" class="hover:text-sidebar-foreground">FAQ</a>
+    </nav>
+    <div class="ml-auto flex items-center gap-2">
+      <button type="button" class="btn btn-ghost hover:bg-sidebar-accent px-2" data-theme-toggle aria-label="Switch theme">{% icon 'moon' %}</button>
+      {% if user.is_authenticated %}
+        <a class="btn btn-highlight" href="{{ user.home_url }}">Open dashboard {% icon 'arrow-right' %}</a>
+      {% else %}
+        <a class="btn btn-highlight" href="{% url 'accounts:sign_in' %}">Sign in</a>
+      {% endif %}
+    </div>
+  </div>
+</header>
+
+<section class="bg-sidebar text-sidebar-foreground">
+  <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 md:grid-cols-[1.15fr_1fr] md:pt-16 md:pb-24">
+    <div class="flex flex-col gap-6">
+      <p class="eyebrow text-highlight">For people with a legal problem, and the lawyers who help them</p>
+      <h1 class="font-serif text-4xl leading-[1.1] font-semibold sm:text-5xl">The right lawyer, a clear case, from the first day.</h1>
+      <p class="text-sidebar-muted max-w-xl text-lg leading-relaxed">
+        AI Advocate reads your letter, sorts your case, checks your facts against your documents, keeps your deadlines and evidence safe,
+        and shows you verified lawyers who fit. Lawyers receive organised, ready-to-work case files instead of scattered first calls.
+      </p>
+      <div class="flex flex-wrap gap-3">
+        <a class="btn btn-highlight btn-lg" href="{% url 'accounts:register' %}">Start your case {% icon 'arrow-right' %}</a>
+        <a class="btn btn-lg border border-sidebar-accent hover:bg-sidebar-accent" href="{% url 'accounts:register' %}?as=lawyer">I'm a lawyer</a>
+      </div>
+      <dl class="text-sidebar-muted flex flex-wrap gap-x-8 gap-y-2 text-sm">
+        <div><dt class="sr-only">Lawyer types</dt><dd><span class="text-sidebar-foreground font-serif text-2xl font-semibold">{{ count_areas }}</span> lawyer types</dd></div>
+        <div><dt class="sr-only">Case types</dt><dd><span class="text-sidebar-foreground font-serif text-2xl font-semibold">{{ count_case_types }}</span> case types</dd></div>
+        <div><dt class="sr-only">Fully guided</dt><dd><span class="text-sidebar-foreground font-serif text-2xl font-semibold">3</span> areas fully guided</dd></div>
+      </dl>
+      <p class="text-sidebar-muted text-xs">Free for the public. Not legal advice.</p>
+    </div>
+
+    <div class="bg-card text-foreground flex flex-col gap-4 rounded-2xl border p-5 shadow-2xl sm:p-6" aria-label="Example of a case in AI Advocate">
+      <div class="flex items-center justify-between">
+        <span class="text-muted-foreground text-xs font-medium tracking-wide uppercase">Example case</span>
+        {% badge 'accepted' 'Lawyer accepted' %}
+      </div>
+      <p class="font-serif text-xl font-semibold">Warehouse planning dismissal</p>
+      <div class="flex flex-wrap gap-1.5">
+        <span class="chip bg-accent text-accent-foreground">{% icon 'sparkles' 'size-3' %} Employment law: dismissal · 93%</span>
+        <span class="chip bg-success-soft text-success">{% icon 'check' 'size-3' %} 4 facts match the letter</span>
+        <span class="chip bg-danger-soft text-destructive">1 conflict resolved</span>
+      </div>
+      <div class="bg-warning-soft border-warning/40 flex flex-col gap-1 rounded-xl border p-4">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-muted-foreground text-xs font-medium tracking-wide uppercase">Next deadline</span>
+          <span class="text-xs font-medium">§4 KSchG</span>
+        </div>
+        <div class="flex items-baseline justify-between">
+          <span class="font-serif text-2xl font-semibold">Mon, 2 Nov</span>
+          <span class="text-warning text-sm font-semibold">6 days left</span>
+        </div>
+      </div>
+      <ul class="flex flex-col gap-2 text-sm">
+        <li class="flex items-center justify-between border-b pb-2"><span class="flex items-center gap-2">{% icon 'fingerprint' 'size-4 text-accent-foreground' %} Dismissal letter</span><span class="text-muted-foreground text-xs">Read and fingerprinted</span></li>
+        <li class="flex items-center justify-between"><span class="flex items-center gap-2">{% icon 'fingerprint' 'size-4 text-accent-foreground' %} Employment contract</span><span class="text-muted-foreground text-xs">Fingerprinted</span></li>
+      </ul>
+      <div class="bg-muted flex items-center gap-3 rounded-xl p-3 text-sm">
+        <span class="bg-secondary flex size-9 items-center justify-center rounded-full text-xs font-semibold">MK</span>
+        <span class="flex flex-col"><span class="font-medium">Fachanwältin für Arbeitsrecht</span><span class="text-muted-foreground text-xs">Shown because: specialist · speaks English · replies within 24 h</span></span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="problems" class="scroll-mt-20">
+  <div class="mx-auto max-w-6xl px-4 py-16">
+    <div class="mb-10 flex max-w-2xl flex-col gap-3">
+      <p class="eyebrow text-accent-foreground">What we solve</p>
+      <h2 class="font-serif text-3xl leading-tight font-semibold">Legal problems get harder when time, documents and the right lawyer are missing.</h2>
+      <p class="text-muted-foreground leading-relaxed">People often can't find the right lawyer, and lawyers spend hours on cases that arrive incomplete. AI Advocate closes that gap for both sides.</p>
+    </div>
+    <h3 class="mb-4 flex items-center gap-2 font-semibold">{% icon 'user-round' 'size-5 text-accent-foreground' %} For people who need legal help</h3>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {% for ic, problem, help in people_problems %}
+      <div class="card flex flex-col gap-3 p-5">
+        <span class="bg-accent text-accent-foreground inline-flex size-9 items-center justify-center rounded-lg">{% icon ic 'size-[18px]' %}</span>
+        <h4 class="font-serif text-lg font-semibold">{{ problem }}</h4>
+        <p class="text-muted-foreground text-sm leading-relaxed"><span class="text-foreground font-medium">How we help: </span>{{ help }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    <h3 class="mt-10 mb-4 flex items-center gap-2 font-semibold">{% icon 'briefcase' 'size-5' %} For law firms</h3>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {% for ic, problem, help in firm_problems %}
+      <div class="card flex flex-col gap-3 p-5">
+        <span class="bg-secondary text-secondary-foreground inline-flex size-9 items-center justify-center rounded-lg">{% icon ic 'size-[18px]' %}</span>
+        <h4 class="font-serif text-lg font-semibold">{{ problem }}</h4>
+        <p class="text-muted-foreground text-sm leading-relaxed"><span class="text-foreground font-medium">How we help: </span>{{ help }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="bg-muted/60 mt-10 flex flex-col gap-2 rounded-xl border p-5 sm:flex-row sm:items-center sm:gap-5">
+      {% icon 'scale' 'size-6 text-accent-foreground' %}
+      <p class="text-sm leading-relaxed"><span class="font-semibold">For the courts:</span> <span class="text-muted-foreground">better-prepared filings and evidence with a verifiable history mean fewer disputes about documents and faster proceedings.</span></p>
+    </div>
+  </div>
+</section>
+
+<section id="how" class="bg-muted/60 scroll-mt-20 border-y">
+  <div class="mx-auto max-w-6xl px-4 py-16">
+    <div class="mb-10 flex max-w-2xl flex-col gap-3">
+      <p class="eyebrow text-accent-foreground">How it works</p>
+      <h2 class="font-serif text-3xl leading-tight font-semibold">One workflow, from your letter to the right lawyer.</h2>
+      <p class="text-muted-foreground leading-relaxed">Three sources are checked against each other: what you tell us, what your documents say, and what the legal rules require. You stay in control at every step.</p>
+    </div>
+    <div class="mb-6 flex flex-wrap gap-2">
+      <span class="chip bg-accent text-accent-foreground">You</span>
+      <span class="chip bg-secondary text-secondary-foreground">AI Advocate</span>
+      <span class="chip bg-success-soft text-success">Your lawyer</span>
+    </div>
+    <ol class="relative flex flex-col gap-4 border-l-2 border-dashed pl-6 sm:pl-8">
+      {% for actor, title, body in workflow %}
+      <li class="relative">
+        <span class="bg-card border-highlight absolute top-5 -left-[33px] size-5 rounded-full border-2 sm:-left-[41px]" aria-hidden="true"></span>
+        <div class="card flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:gap-6 sm:p-5">
+          <div class="flex shrink-0 items-center gap-3 sm:w-48 sm:flex-col sm:items-start sm:gap-2">
+            <span class="text-muted-foreground font-mono text-sm">Step {{ forloop.counter|stringformat:"02d" }}</span>
+            {% if actor == 'you' %}<span class="chip bg-accent text-accent-foreground">You</span>{% elif actor == 'platform' %}<span class="chip bg-secondary text-secondary-foreground">AI Advocate</span>{% else %}<span class="chip bg-success-soft text-success">Your lawyer</span>{% endif %}
+          </div>
+          <div class="flex flex-col gap-1">
+            <h3 class="font-serif text-lg font-semibold">{{ title }}</h3>
+            <p class="text-muted-foreground text-sm leading-relaxed">{{ body }}</p>
+          </div>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </div>
+</section>
+
+<section id="areas" class="scroll-mt-20">
+  <div class="mx-auto max-w-6xl px-4 py-16">
+    <div class="mb-10 flex max-w-2xl flex-col gap-3">
+      <p class="eyebrow text-accent-foreground">Areas of law</p>
+      <h2 class="font-serif text-3xl leading-tight font-semibold">Three areas fully guided today. {{ count_case_types }} case types recognised.</h2>
+      <p class="text-muted-foreground leading-relaxed">Employment, tenancy and family matters get guided questions and deadline calculation. Other matters are recognised and passed to a suitable lawyer with a basic intake.</p>
+    </div>
+    <div class="grid gap-5 md:grid-cols-3">
+      {% for area, ic, status, types in areas %}
+      <div class="card flex flex-col gap-4 p-6">
+        <div class="flex items-center justify-between">
+          <span class="bg-accent text-accent-foreground inline-flex size-10 items-center justify-center rounded-lg">{% icon ic 'size-5' %}</span>
+          {% badge 'ok' status %}
+        </div>
+        <div>
+          <h3 class="font-serif text-xl font-semibold">{{ area.name }}</h3>
+          <p class="text-muted-foreground text-xs">{{ area.name_de }}</p>
+        </div>
+        <ul class="text-muted-foreground flex flex-col gap-2 text-sm">
+          {% for t in types %}<li class="flex gap-2.5"><span class="bg-highlight mt-2 size-1.5 shrink-0 rounded-full" aria-hidden="true"></span>{{ t.label }}</li>{% endfor %}
+        </ul>
+      </div>
+      {% endfor %}
+    </div>
+    <div class="card mt-6 p-5">
+      <p class="mb-3 text-sm font-semibold">Also recognised and routed to a lawyer</p>
+      <div class="flex flex-wrap gap-2">
+        {% for a in routed_areas %}<span class="chip bg-muted text-muted-foreground">{{ a.name }}</span>{% endfor %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="bg-muted/60 border-y">
+  <div class="mx-auto grid max-w-6xl gap-6 px-4 py-16 md:grid-cols-2">
+    <div class="card flex flex-col gap-5 rounded-2xl p-6 sm:p-8">
+      <span class="bg-accent text-accent-foreground inline-flex size-11 items-center justify-center rounded-xl">{% icon 'user-round' 'size-5' %}</span>
+      <div class="flex flex-col gap-2">
+        <h2 class="font-serif text-2xl font-semibold">For the public</h2>
+        <p class="text-muted-foreground">Free to use. Clear steps, in your language, from day one.</p>
+      </div>
+      <ul class="flex flex-col gap-2.5 text-sm">
+        <li class="flex gap-2.5"><span class="bg-highlight mt-2 size-1.5 shrink-0 rounded-full"></span>Your letter read and your case sorted</li>
+        <li class="flex gap-2.5"><span class="bg-highlight mt-2 size-1.5 shrink-0 rounded-full"></span>Your legal deadlines, calculated with fixed rules</li>
+        <li class="flex gap-2.5"><span class="bg-highlight mt-2 size-1.5 shrink-0 rounded-full"></span>Your answers checked against your documents</li>
+        <li class="flex gap-2.5"><span class="bg-highlight mt-2 size-1.5 shrink-0 rounded-full"></span>A secure, encrypted vault for your documents</li>
+        <li class="flex gap-2.5"><span class="bg-highlight mt-2 size-1.5 shrink-0 rounded-full"></span>3 to 5 verified lawyers who fit, with the reasons</li>
+        <li class="flex gap-2.5"><span class="bg-highlight mt-2 size-1.5 shrink-0 rounded-full"></span>Your data: view, download or delete it at any time</li>
+      </ul>
+      <a class="btn btn-highlight mt-auto w-fit" href="{% url 'accounts:register' %}">Start your case {% icon 'arrow-right' %}</a>
+    </div>
+    <div class="card flex flex-col gap-5 rounded-2xl p-6 sm:p-8">
+      <span class="bg-secondary text-secondary-foreground inline-flex size-11 items-center justify-center rounded-xl">{% icon 'briefcase' 'size-5' %}</span>
+      <div class="flex flex-col gap-2">
+        <h2 class="font-serif text-2xl font-semibold">For law firms</h2>
+        <p class="text-muted-foreground">Well-prepared clients, less unpaid intake time.</p>
+      </div>
+      <ul class="flex flex-col gap-2.5 text-sm">
+        <li class="flex gap-2.5"><span class="bg-primary mt-2 size-1.5 shrink-0 rounded-full"></span>An inbox sorted by the nearest deadline</li>
+        <li class="flex gap-2.5"><span class="bg-primary mt-2 size-1.5 shrink-0 rounded-full"></span>Facts, timeline, cross-check and open questions before the first call</li>
+        <li class="flex gap-2.5"><span class="bg-primary mt-2 size-1.5 shrink-0 rounded-full"></span>Confirm or correct the case type when you accept</li>
+        <li class="flex gap-2.5"><span class="bg-primary mt-2 size-1.5 shrink-0 rounded-full"></span>Evidence with fingerprints and an integrity report</li>
+        <li class="flex gap-2.5"><span class="bg-primary mt-2 size-1.5 shrink-0 rounded-full"></span>Matching by your specialist titles, case types, languages and capacity</li>
+        <li class="flex gap-2.5"><span class="bg-primary mt-2 size-1.5 shrink-0 rounded-full"></span>A flat subscription, never a fee per case</li>
+      </ul>
+      <a class="btn btn-primary mt-auto w-fit" href="{% url 'accounts:register' %}?as=lawyer">Register as a lawyer {% icon 'arrow-right' %}</a>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" class="scroll-mt-20">
+  <div class="mx-auto max-w-6xl px-4 py-16">
+    <div class="mb-10 flex max-w-2xl flex-col gap-3">
+      <p class="eyebrow text-accent-foreground">Privacy and law</p>
+      <h2 class="font-serif text-3xl leading-tight font-semibold">How your data and the law are handled in every case.</h2>
+      <p class="text-muted-foreground leading-relaxed">The same rules apply to every case, at every stage.</p>
+    </div>
+    <div class="card overflow-hidden">
+      <div class="text-muted-foreground hidden grid-cols-[1fr_1.3fr_1.3fr] gap-6 border-b px-5 py-3 text-xs font-semibold tracking-wide uppercase md:grid">
+        <span>Stage of your case</span><span>What happens to your data</span><span>The rule we follow</span>
+      </div>
+      <ol>
+        {% for stage, data, rule in policies %}
+        <li class="grid gap-2 border-b px-5 py-4 last:border-b-0 md:grid-cols-[1fr_1.3fr_1.3fr] md:gap-6">
+          <span class="flex gap-3 font-medium"><span class="text-muted-foreground font-mono text-sm">{{ forloop.counter|stringformat:"02d" }}</span>{{ stage }}</span>
+          <p class="text-sm leading-relaxed">{{ data }}</p>
+          <p class="text-muted-foreground text-sm leading-relaxed">{{ rule }}</p>
+        </li>
+        {% endfor %}
+      </ol>
+    </div>
+    <p class="text-muted-foreground mt-4 text-xs">BRAO: Federal Lawyers' Act. StGB: Criminal Code. RDG: Legal Services Act. P2B: EU Platform-to-Business Regulation. eIDAS: EU Regulation on trust services.</p>
+  </div>
+</section>
+
+<section id="faq" class="bg-muted/60 scroll-mt-20 border-y">
+  <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1fr_1.6fr]">
+    <div class="flex flex-col gap-3">
+      <p class="eyebrow text-accent-foreground">Questions</p>
+      <h2 class="font-serif text-3xl leading-tight font-semibold">What people ask before they start.</h2>
+    </div>
+    <div class="card divide-y px-5">
+      {% for q, a in faq %}
+      <details class="group py-4">
+        <summary class="flex items-center justify-between gap-4 font-medium">{{ q }} <span class="rotate-open transition-transform">{% icon 'chevron-right' %}</span></summary>
+        <p class="text-muted-foreground mt-3 text-sm leading-relaxed">{{ a }}</p>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<section class="bg-sidebar text-sidebar-foreground">
+  <div class="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-14 md:flex-row md:items-center md:justify-between">
+    <div class="flex flex-col gap-2">
+      <h2 class="font-serif text-3xl font-semibold">Facing a legal problem?</h2>
+      <p class="text-sidebar-muted">Start your case today. Deadlines start running earlier than most people think.</p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+      <a class="btn btn-highlight btn-lg" href="{% url 'accounts:register' %}">Start your case {% icon 'arrow-right' %}</a>
+      <a class="btn btn-lg border border-sidebar-accent hover:bg-sidebar-accent" href="{% url 'accounts:sign_in' %}">{% icon 'users' %} Sign in</a>
+    </div>
+  </div>
+</section>
+
+<footer class="text-muted-foreground mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-8 text-xs leading-relaxed sm:flex-row sm:justify-between">
+  <span>© 2026 AI Advocate · Berlin · <a class="link" href="{% url 'core:privacy_notice' %}">Privacy notice</a></span>
+  <span>AI Advocate prepares cases and connects you with lawyers. It does not give legal advice.</span>
+</footer>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% extends "layouts/plain.html" %}{% load ui %}
+{% block title %}Not found{% endblock %}
+{% block content %}
+<div class="mx-auto flex max-w-md flex-col items-center gap-4 px-4 py-24 text-center">
+  {% icon 'compass' 'size-10 text-muted-foreground' %}
+  <h1 class="font-serif text-2xl font-semibold">This page does not exist</h1>
+  <p class="text-muted-foreground text-sm">Or you do not have access to it.</p>
+  <a class="btn btn-primary" href="{% url 'core:home' %}">Go to my start page</a>
+</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+{% load ui %}{% if result.ok is None %}<p class="text-muted-foreground">AI is switched off (rules only).</p>
+{% elif result.ok %}<p class="text-success flex items-center gap-1.5">{% icon 'circle-check' %} Connected · {{ result.model }} answered in {{ result.ms }} ms</p>
+{% else %}<p class="text-destructive flex items-start gap-1.5">{% icon 'circle-alert' 'size-4 mt-0.5' %} {{ result.error }}</p>{% endif %}

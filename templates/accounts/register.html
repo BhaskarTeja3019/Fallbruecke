@@ -1,0 +1,45 @@
+{% extends "layouts/plain.html" %}{% load ui %}
+{% block title %}Create an account{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl px-4 py-10">
+  <section class="card flex flex-col gap-5 p-6 sm:p-8">
+    <div class="flex flex-col gap-2">
+      <div class="bg-muted flex w-fit gap-1 rounded-lg p-1">
+        <a class="tab {% if role == 'client' %}tab-active{% endif %}" href="{% url 'accounts:register' %}">{% icon 'user-round' %} I need legal help</a>
+        <a class="tab {% if role == 'lawyer' %}tab-active{% endif %}" href="{% url 'accounts:register' %}?as=lawyer">{% icon 'briefcase' %} I'm a lawyer</a>
+      </div>
+      <h1 class="font-serif text-2xl font-semibold">{% if role == 'lawyer' %}Register your law practice{% else %}Create your free account{% endif %}</h1>
+      {% if role == 'lawyer' %}<p class="text-muted-foreground text-sm">Your profile is checked against the federal lawyer directory before anyone can find you.</p>{% endif %}
+    </div>
+    <form method="post" class="flex flex-col gap-4" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="role" value="{{ role }}">
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% include "partials/field.html" with field=form.full_name %}
+        {% include "partials/field.html" with field=form.email %}
+        {% include "partials/field.html" with field=form.password %}
+        {% include "partials/field.html" with field=form.password2 %}
+        {% include "partials/field.html" with field=form.preferred_language %}
+      </div>
+      {% if role == 'lawyer' %}
+      <div class="grid gap-4 border-t pt-4 sm:grid-cols-2">
+        {% include "partials/field.html" with field=form.firm_name %}
+        {% include "partials/field.html" with field=form.city %}
+      </div>
+      <fieldset class="flex flex-col gap-2"><legend class="label mb-2">Areas of law</legend>
+        <div class="checklist grid gap-1.5 text-sm sm:grid-cols-2">{% for cb in form.areas %}<label class="flex items-center gap-2">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+        {% for e in form.areas.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </fieldset>
+      <fieldset class="flex flex-col gap-2"><legend class="label mb-2">Languages you work in</legend>
+        <div class="checklist grid gap-1.5 text-sm grid-cols-2 sm:grid-cols-3">{% for cb in form.languages %}<label class="flex items-center gap-2">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+        {% for e in form.languages.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </fieldset>
+      {% endif %}
+      <div class="border-t pt-4">{% include "partials/field.html" with field=form.accept_notice %}
+        <p class="help mt-1"><a class="link" href="{% url 'core:privacy_notice' %}" target="_blank" rel="noopener">Read the privacy notice</a></p></div>
+      <button type="submit" class="btn btn-primary">Create account</button>
+    </form>
+    <p class="text-muted-foreground text-sm">Already registered? <a class="link" href="{% url 'accounts:sign_in' %}">Sign in</a></p>
+  </section>
+</div>
+{% endblock %}

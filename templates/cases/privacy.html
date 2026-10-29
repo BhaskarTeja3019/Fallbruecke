@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Privacy and my data{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-1">
+  <h1 class="font-serif text-3xl font-semibold">Privacy and my data</h1>
+  <p class="text-muted-foreground">Your rights under the GDPR, in one place.</p>
+</div>
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card flex flex-col gap-3 p-5">
+    <h2 class="font-semibold">Download a copy of your data</h2>
+    <p class="text-muted-foreground text-sm">All your cases, answers, messages and consents as a JSON file (GDPR Art. 15 and 20).</p>
+    <a class="btn btn-outline w-fit" href="{% url 'cases:export' %}">{% icon 'download' %} Download my data</a>
+  </section>
+  <form method="post" class="card flex flex-col gap-3 p-5" novalidate>{% csrf_token %}
+    <h2 class="font-semibold">Make a request</h2>
+    {% include "partials/field.html" with field=form.kind %}
+    {% include "partials/field.html" with field=form.note %}
+    <button class="btn btn-primary w-fit" type="submit">Send request</button>
+    <p class="help">We reply within one month. To delete a single draft case, open it and choose "Delete this case".</p>
+  </form>
+</div>
+<section class="card overflow-hidden">
+  <h2 class="border-b px-5 py-3 font-semibold">Your consents</h2>
+  <div class="overflow-x-auto"><table class="table">
+    <thead><tr><th>What</th><th>Case</th><th>Given</th><th>Status</th></tr></thead>
+    <tbody>{% for c in consents %}<tr><td>{{ c.get_kind_display }}{% if c.details.lawyer %}<br><span class="text-muted-foreground text-xs">{{ c.details.lawyer }}</span>{% endif %}</td><td>{{ c.case.title|default:"—" }}</td><td>{{ c.given_at|date:"d M Y" }}</td><td>{% if c.withdrawn_at %}{% badge 'withdrawn' 'Withdrawn' %}{% else %}{% badge 'ok' 'Active' %}{% endif %}</td></tr>{% empty %}<tr><td colspan="4" class="text-muted-foreground">None yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% if requests %}
+<section class="card overflow-hidden">
+  <h2 class="border-b px-5 py-3 font-semibold">Your requests</h2>
+  <table class="table"><thead><tr><th>Request</th><th>Sent</th><th>Reply due</th><th>Status</th></tr></thead>
+    <tbody>{% for r in requests %}<tr><td>{{ r.get_kind_display }}</td><td>{{ r.created_at|date:"d M Y" }}</td><td>{{ r.due_date|nice_date }}</td><td>{% badge r.status r.get_status_display %}</td></tr>{% endfor %}</tbody></table>
+</section>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+from django.urls import include, path
+
+urlpatterns = [
+    path("", include("core.urls")),
+    path("accounts/", include("accounts.urls")),
+    path("app/", include("cases.urls")),
+    path("lawyer/", include("lawyers.urls")),
+    path("console/", include("console.urls")),
+]
+
+handler404 = "core.views.not_found"

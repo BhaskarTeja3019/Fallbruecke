@@ -1,0 +1,29 @@
+{% load static ui %}<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="htmx-config" content='{"includeIndicatorStyles": false, "allowEval": false, "allowScriptTags": false, "selfRequestsOnly": true}'>
+  <title>{% block title %}AI Advocate{% endblock %} · AI Advocate</title>
+  <meta name="description" content="AI Advocate organises your legal case, keeps your deadlines and evidence safe, and connects you with a verified lawyer.">
+  <link rel="icon" href="{% static 'icons/scale.svg' %}" type="image/svg+xml">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  <script src="{% static 'js/theme.js' %}"></script>
+  <script src="{% static 'js/htmx.min.js' %}" defer></script>
+  <script src="{% static 'js/app.js' %}" defer></script>
+</head>
+<body class="min-h-dvh" hx-headers='{"X-CSRFToken": "{{ csrf_token }}"}'>
+  {% block body %}{% endblock %}
+  {% if messages %}
+  <div class="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4" role="status" aria-live="polite">
+    {% for m in messages %}
+    <div data-toast class="pointer-events-auto flex w-full max-w-md items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-lg
+      {% if m.level_tag == 'error' %}bg-danger-soft border-destructive/40{% elif m.level_tag == 'warning' %}bg-warning-soft border-warning/40{% elif m.level_tag == 'success' %}bg-success-soft border-success/40{% else %}bg-card{% endif %}">
+      {% if m.level_tag == 'error' %}{% icon 'circle-alert' 'size-4 mt-0.5 text-destructive' %}{% elif m.level_tag == 'success' %}{% icon 'circle-check' 'size-4 mt-0.5 text-success' %}{% elif m.level_tag == 'warning' %}{% icon 'triangle-alert' 'size-4 mt-0.5 text-warning' %}{% else %}{% icon 'info' 'size-4 mt-0.5' %}{% endif %}
+      <span>{{ m }}</span>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</body>
+</html>

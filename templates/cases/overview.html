@@ -1,0 +1,45 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}{{ case.title }}{% endblock %}
+{% block content %}
+{% include "partials/case_header.html" %}
+<div class="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
+  <div class="flex flex-col gap-6">
+    {% if next_step and next_step.label == 'Lawyer accepted' %}
+    <div class="card flex items-center gap-3 p-5">{% icon 'clock' 'size-5 text-warning' %}<div class="flex flex-col"><span class="font-serif text-lg font-semibold">Waiting for the lawyer's reply</span><span class="text-muted-foreground text-sm">{{ mandate.lawyer.user.full_name }} usually replies within {{ mandate.lawyer.typical_response_hours }} hours.</span></div></div>
+    {% elif next_step %}
+    <div class="card border-highlight flex flex-wrap items-center justify-between gap-3 p-5">
+      <div class="flex flex-col gap-1">
+        <span class="eyebrow text-accent-foreground">Next step</span>
+        <span class="font-serif text-lg font-semibold">{{ next_step.label }}</span>
+      </div>
+      <a class="btn btn-highlight" href="{% if next_step.tab == 'facts' %}{% url 'cases:facts' case.pk %}{% elif next_step.tab == 'documents' %}{% url 'cases:documents' case.pk %}{% elif next_step.tab == 'summary' %}{% url 'cases:summary' case.pk %}{% else %}{% url 'cases:lawyers' case.pk %}{% endif %}">Continue {% icon 'arrow-right' %}</a>
+    </div>
+    {% endif %}
+    <section class="flex flex-col gap-3">
+      <h2 class="font-serif text-xl font-semibold">Deadlines</h2>
+      {% include "partials/deadline_cards.html" %}
+    </section>
+  </div>
+  <aside class="flex flex-col gap-4">
+    <div class="card flex flex-col gap-3 p-5">
+      <h2 class="font-semibold">Documents for your lawyer</h2>
+      <ul class="flex flex-col gap-2 text-sm">
+        {% for code, label in required %}
+        <li class="flex items-center justify-between gap-2"><span>{{ label }}</span>{% if code in uploaded_types %}{% badge 'ok' 'Uploaded' %}{% else %}{% badge 'missing' 'Missing' %}{% endif %}</li>
+        {% endfor %}
+      </ul>
+      <a class="btn btn-outline btn-sm w-fit" href="{% url 'cases:documents' case.pk %}">{% icon 'upload' %} Upload documents</a>
+    </div>
+    <div class="card flex flex-col gap-2 p-5 text-sm">
+      <h2 class="font-semibold">Lawyer</h2>
+      {% if mandate %}
+        <p>{{ mandate.lawyer.user.full_name }} · {{ mandate.lawyer.firm_name }}</p>
+        <p>{% badge mandate.status mandate.get_status_display %}</p>
+      {% else %}<p class="text-muted-foreground">Not chosen yet. Confirm your summary first.</p>{% endif %}
+    </div>
+    {% if case.status != 'active' %}
+    <a class="text-muted-foreground flex w-fit items-center gap-1.5 text-sm hover:text-destructive" href="{% url 'cases:delete' case.pk %}">{% icon 'trash-2' %} Delete this case</a>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

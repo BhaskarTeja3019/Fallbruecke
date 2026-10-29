@@ -1,0 +1,34 @@
+{% load ui %}
+<div class="flex flex-col gap-4">
+  <a href="{% url 'cases:dashboard' %}" class="text-muted-foreground flex w-fit items-center gap-1 text-sm hover:text-foreground">{% icon 'arrow-left' %} My cases</a>
+  <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="flex min-w-0 flex-col gap-1">
+      <h1 class="font-serif text-2xl font-semibold sm:text-3xl">{{ case.title }}</h1>
+      <div class="flex flex-wrap items-center gap-2 text-sm">
+        {% badge case.status case.get_status_display %}
+        <span class="chip bg-accent text-accent-foreground">{% icon 'sparkles' 'size-3' %} {{ case.area_name }} · {{ case.case_type_label }}{% if case.case_type and not case.case_type_confirmed %} (suggested){% endif %}</span>
+      </div>
+    </div>
+  </div>
+  {% if case.is_urgent_type %}
+  <div class="bg-danger-soft border-destructive/40 flex gap-3 rounded-xl border p-4 text-sm" role="alert">
+    {% icon 'phone-call' 'size-5 text-destructive mt-0.5' %}
+    <div class="flex flex-col gap-1">
+      <p class="font-semibold">If you are in danger right now, call the police: 110.</p>
+      <p>Free, anonymous help around the clock: Hilfetelefon "Gewalt gegen Frauen" 116 016 · Hilfetelefon for men 0800 1239900. Only lawyers who reply within 24 hours are shown for this case.</p>
+    </div>
+  </div>
+  {% endif %}
+  <ol class="flex gap-1 overflow-x-auto pb-1" aria-label="Progress">
+    {% for s in steps %}
+    <li class="flex min-w-max items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-medium {% if s.done %}bg-success-soft text-success{% elif s.current %}bg-highlight text-highlight-foreground{% else %}bg-muted text-muted-foreground{% endif %}">
+      {% if s.done %}{% icon 'check' 'size-3.5' %}{% else %}<span class="font-mono">{{ forloop.counter }}</span>{% endif %} {{ s.label }}
+    </li>
+    {% endfor %}
+  </ol>
+  <nav class="bg-muted flex gap-1 overflow-x-auto rounded-lg p-1" aria-label="Case sections">
+    {% for key, label in tabs %}
+    <a class="tab {% if tab == key %}tab-active{% endif %}" href="{% if key == 'overview' %}{% url 'cases:overview' case.pk %}{% elif key == 'facts' %}{% url 'cases:facts' case.pk %}{% elif key == 'documents' %}{% url 'cases:documents' case.pk %}{% elif key == 'summary' %}{% url 'cases:summary' case.pk %}{% elif key == 'lawyers' %}{% url 'cases:lawyers' case.pk %}{% else %}{% url 'cases:messages' case.pk %}{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </nav>
+</div>

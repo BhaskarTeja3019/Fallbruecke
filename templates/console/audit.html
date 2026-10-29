@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Audit log</h1>
+    <p class="text-muted-foreground">Append-only. Each event contains the hash of the previous one.</p></div>
+  <div class="flex items-center gap-2 text-sm">{{ chain.count }} events · {% if chain.ok %}{% badge 'ok' 'Chain intact' %}{% else %}{% badge 'conflict' 'Chain broken' %} at #{{ chain.broken_at }}{% endif %}</div>
+</div>
+<div class="card overflow-hidden"><div class="overflow-x-auto"><table class="table">
+  <thead><tr><th>#</th><th>Time</th><th>Who</th><th>Action</th><th>Target</th><th>Hash</th></tr></thead>
+  <tbody>{% for e in page %}<tr>
+    <td class="font-mono text-xs">{{ e.pk }}</td><td class="whitespace-nowrap text-xs">{{ e.at|date:"d M Y, H:i:s" }}</td><td class="text-xs">{{ e.actor_label }}</td>
+    <td><span class="font-mono text-xs">{{ e.action }}</span></td><td class="text-xs">{{ e.target_type }}{% if e.case_ref %}<br><span class="text-muted-foreground">case {{ e.case_ref|slice:":8" }}</span>{% endif %}</td>
+    <td class="text-muted-foreground font-mono text-[10px]">{{ e.hash|slice:":16" }}…</td>
+  </tr>{% endfor %}</tbody></table></div></div>
+<div class="flex items-center justify-between text-sm">
+  {% if page.has_previous %}<a class="btn btn-outline btn-sm" href="?page={{ page.previous_page_number }}">{% icon 'arrow-left' %} Newer</a>{% else %}<span></span>{% endif %}
+  <span class="text-muted-foreground">Page {{ page.number }} of {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a class="btn btn-outline btn-sm" href="?page={{ page.next_page_number }}">Older {% icon 'arrow-right' %}</a>{% else %}<span></span>{% endif %}
+</div>
+{% endblock %}

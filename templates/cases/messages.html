@@ -1,0 +1,21 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Messages · {{ case.title }}{% endblock %}
+{% block content %}
+{% include "partials/case_header.html" %}
+<section class="card flex flex-col">
+  <div class="flex max-h-[28rem] min-h-48 flex-col gap-3 overflow-y-auto p-5" id="thread" data-thread
+       {% if can_write %}hx-get="{{ poll_url }}" hx-trigger="every 10s" hx-swap="innerHTML"{% endif %}>
+    {% include "partials/messages.html" with me=user %}
+  </div>
+  {% if can_write %}
+  <form method="post" class="flex flex-col gap-2 border-t p-4 sm:flex-row sm:items-end" hx-post="{% url 'cases:messages' case.pk %}" hx-target="#thread" hx-swap="innerHTML" data-reset-after>
+    {% csrf_token %}
+    <div class="flex-1">{{ form.body }}</div>
+    <button class="btn btn-primary" type="submit">{% icon 'send' %} Send</button>
+  </form>
+  <p class="help px-4 pb-3">Messages are encrypted and visible only to you and your lawyer.</p>
+  {% else %}
+  <p class="text-muted-foreground border-t p-4 text-sm">Messages open once a lawyer has accepted your case.</p>
+  {% endif %}
+</section>
+{% endblock %}

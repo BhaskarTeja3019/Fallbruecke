@@ -1,0 +1,54 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Story and questions · {{ case.title }}{% endblock %}
+{% block content %}
+{% include "partials/case_header.html" %}
+{% if locked %}
+<div class="bg-muted flex gap-2 rounded-xl border p-4 text-sm">{% icon 'lock' 'size-4 mt-0.5' %} This case is with a lawyer, so it can no longer be edited here. Send any changes to your lawyer as a message.</div>
+{% endif %}
+
+{% if candidates and not case.case_type_confirmed %}
+<section class="card flex flex-col gap-3 p-5">
+  <div class="flex items-center gap-2">{% icon 'sparkles' 'size-4 text-accent-foreground' %}<h2 class="font-semibold">What kind of case is this?</h2></div>
+  <p class="text-muted-foreground text-sm">Based on your story{% if case.evidence.exists %} and your documents{% endif %}. Choose the one that fits, or pick another type below.</p>
+  <div class="grid gap-3 sm:grid-cols-2">
+    {% for c in candidates %}
+    <form method="post" action="{% url 'cases:choose_type' case.pk %}" class="flex flex-col gap-2 rounded-xl border p-4 {% if c.case_type == case.case_type %}border-highlight{% endif %}">
+      {% csrf_token %}<input type="hidden" name="case_type" value="{{ c.case_type }}">
+      <div class="flex items-center justify-between gap-2"><span class="font-medium">{{ c.case_type|case_type_label }}</span><span class="text-muted-foreground text-xs">{{ c.confidence|percent }} sure</span></div>
+      <progress class="meter" max="1" value="{{ c.confidence }}">{{ c.confidence|percent }}</progress>
+      {% for e in c.evidence %}<p class="text-muted-foreground text-xs italic">“{{ e }}”</p>{% endfor %}
+      <button class="btn btn-outline btn-sm w-fit" type="submit" {% if locked %}disabled{% endif %}>{% icon 'check' %} This is my case</button>
+    </form>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <form method="post" class="card flex flex-col gap-4 p-5" novalidate>
+    {% csrf_token %}<input type="hidden" name="form" value="story">
+    <h2 class="font-serif text-lg font-semibold">Your story</h2>
+    {% include "partials/field.html" with field=story_form.title %}
+    {% include "partials/field.html" with field=story_form.story %}
+    {% include "partials/field.html" with field=story_form.case_type %}
+    <button type="submit" class="btn btn-primary w-fit" {% if locked %}disabled{% endif %}>Save story</button>
+  </form>
+
+  <form method="post" class="card flex flex-col gap-4 p-5" novalidate>
+    {% csrf_token %}<input type="hidden" name="form" value="answers">
+    <div class="flex flex-col gap-1">
+      <h2 class="font-serif text-lg font-semibold">Questions for {{ case.case_type_label|lower }}</h2>
+      {% if not case.case_type %}<p class="text-muted-foreground text-sm">Choose the type of case first to get the right questions.</p>
+      {% elif not case.is_supported_area %}<p class="text-muted-foreground text-sm">{{ case.area_name }} has a basic intake for now. A lawyer in this area will ask for anything else.</p>{% endif %}
+    </div>
+    {% for field in qform %}{% include "partials/field.html" %}{% endfor %}
+    {% if sensitive_keys and not case.sensitive_consent_at or need_sensitive %}
+    <div class="bg-accent/60 rounded-lg p-3 text-sm">
+      <label class="flex items-start gap-2.5"><input type="checkbox" name="sensitive_consent" value="yes" class="mt-0.5 size-4">
+        <span>If I give sensitive details (for example pregnancy or a disability), I agree that they are used to prepare my case and shared only with the lawyer I choose (GDPR Art. 9(2)(a)). I can withdraw this at any time.</span></label>
+    </div>
+    {% endif %}
+    <button type="submit" class="btn btn-primary w-fit" {% if locked %}disabled{% endif %}>Save answers</button>
+  </form>
+</div>
+{% endblock %}

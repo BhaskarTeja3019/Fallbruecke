@@ -1,0 +1,116 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Summary · {{ case.title }}{% endblock %}
+{% block content %}
+{% include "partials/case_header.html" %}
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <p class="text-muted-foreground text-sm">Your story, answers and documents, organised and checked against each other.</p>
+  {% if case.status == 'draft' or case.status == 'confirmed' %}
+  <form method="post" action="{% url 'cases:analyse' case.pk %}" data-busy>{% csrf_token %}
+    <button class="btn btn-outline" type="submit"><span class="busy-hide inline-flex items-center gap-2">{% icon 'refresh-cw' %} {% if analysis %}Organise again{% else %}Organise my case{% endif %}</span><span class="busy-show items-center gap-2">{% icon 'loader-circle' 'size-4 spin' %} Working…</span></button>
+  </form>
+  {% endif %}
+</div>
+
+{% if not analysis %}
+<div class="card p-8 text-center text-sm text-muted-foreground">Not organised yet. Click "Organise my case".</div>
+{% else %}
+<div class="bg-accent/60 flex flex-wrap items-center gap-2 rounded-lg px-4 py-2 text-xs">
+  {% icon 'sparkles' 'size-3.5' %} <span><strong>AI-generated draft</strong> · {{ analysis.provider }} · {{ analysis.created_at|date:"d M Y, H:i" }} · not legal advice. Check it before you confirm.</span>
+  {% if analysis.status == 'confirmed' %}{% badge 'ok' 'Confirmed by you' %}{% endif %}
+</div>
+
+<section class="card flex flex-col gap-4 p-5">
+  <h2 class="font-serif text-lg font-semibold">1. Type of case</h2>
+  <div class="grid gap-3 sm:grid-cols-2">
+    {% for c in result.candidates %}
+    <div class="flex flex-col gap-2 rounded-xl border p-4 {% if c.case_type == result.chosen_case_type %}border-highlight{% endif %}">
+      <div class="flex items-center justify-between gap-2"><span class="font-medium">{{ c.case_type|case_type_label }}</span><span class="text-muted-foreground text-xs">{{ c.confidence|percent }} · {{ c.source }}</span></div>
+      <progress class="meter" max="1" value="{{ c.confidence }}"></progress>
+      {% for e in c.evidence %}<p class="text-muted-foreground text-xs italic">“{{ e }}”</p>{% endfor %}
+    </div>
+    {% empty %}<p class="text-muted-foreground text-sm">No clear match. Choose the type in Story & questions.</p>{% endfor %}
+  </div>
+</section>
+
+<section class="card overflow-hidden">
+  <div class="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
+    <h2 class="font-serif text-lg font-semibold">2. Facts checked against your documents</h2>
+    <div class="flex flex-wrap gap-1.5">{% for k, v in result.counts.items %}{% if v %}{% badge k %}<span class="text-xs">{{ v }}</span>{% endif %}{% endfor %}</div>
+  </div>
+  {% if result.crosscheck %}
+  <div class="overflow-x-auto">
+  <table class="table">
+    <thead><tr><th>Fact</th><th>You said</th><th>Document says</th><th>Result</th></tr></thead>
+    <tbody>
+      {% for r in result.crosscheck %}
+      <tr>
+        <td class="font-medium">{{ r.label }}</td>
+        <td>{{ r.you|default:"—" }}</td>
+        <td>{{ r.document|default:"—" }}</td>
+        <td class="min-w-48">
+          <div class="flex flex-col items-start gap-1">{% badge r.status %}{% if r.note %}<span class="text-muted-foreground text-xs">{{ r.note }}</span>{% endif %}
+          {% if r.status == 'from_document' and case.status == 'draft' or r.status == 'from_document' and case.status == 'confirmed' %}
+            {% if r.key == 'letter_date' or r.key == 'other_party' or r.key == 'employment_end_date' or r.key == 'tenancy_end_date' %}
+            <form method="post" action="{% url 'cases:apply_fact' case.pk %}">{% csrf_token %}<input type="hidden" name="key" value="{{ r.key }}"><button class="btn btn-outline btn-sm" type="submit">{% icon 'check' %} Use this</button></form>
+            {% endif %}
+          {% endif %}
+          {% if r.status == 'conflict' or r.status == 'missing' %}<a class="link text-xs" href="{% url 'cases:facts' case.pk %}">Correct in Story & questions</a>{% endif %}
+          </div>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% else %}<p class="text-muted-foreground p-5 text-sm">Nothing to compare yet. Upload your letter and answer the questions.</p>{% endif %}
+</section>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card flex flex-col gap-3 p-5">
+    <h2 class="font-serif text-lg font-semibold">3. Summary</h2>
+    <p class="text-sm leading-relaxed">{{ result.summary }}</p>
+    {% if result.timeline %}
+    <h3 class="mt-2 text-sm font-semibold">Timeline</h3>
+    <ol class="flex flex-col gap-2 border-l-2 pl-4 text-sm">
+      {% for t in result.timeline %}<li><span class="text-muted-foreground font-mono text-xs">{% if t.date == 'unknown' %}date unknown{% else %}{{ t.date|nice_date }}{% endif %}</span><br>{{ t.event }} <span class="text-muted-foreground text-xs">({{ t.source }})</span></li>{% endfor %}
+    </ol>
+    {% endif %}
+    {% if result.citations %}
+    <h3 class="mt-2 text-sm font-semibold">Provisions the lawyer may want to look at</h3>
+    <div class="flex flex-wrap gap-1.5">{% for c in result.citations %}<span class="chip bg-muted">{{ c.ref }} · {{ c.title }}</span>{% endfor %}</div>
+    {% endif %}
+  </section>
+  <section class="flex flex-col gap-4">
+    {% if result.facts_to_clarify %}<div class="card p-5"><h3 class="mb-2 text-sm font-semibold">Still open</h3><ul class="list-disc pl-5 text-sm">{% for x in result.facts_to_clarify %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if result.missing_documents %}<div class="card p-5"><h3 class="mb-2 text-sm font-semibold">Documents to add</h3><ul class="list-disc pl-5 text-sm">{% for x in result.missing_documents %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if result.questions_for_lawyer %}<div class="card p-5"><h3 class="mb-2 text-sm font-semibold">Questions you could ask your lawyer</h3><ul class="list-disc pl-5 text-sm">{% for x in result.questions_for_lawyer %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+    {% if result.flags %}<div class="card p-5"><h3 class="mb-2 text-sm font-semibold">Points for the lawyer's attention</h3><ul class="list-disc pl-5 text-sm">{% for x in result.flags %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
+  </section>
+</div>
+
+<section class="flex flex-col gap-3">
+  <h2 class="font-serif text-lg font-semibold">4. Deadlines</h2>
+  {% include "partials/deadline_cards.html" %}
+</section>
+
+{% if analysis.status == 'draft' and case.status == 'draft' or analysis.status == 'draft' and case.status == 'confirmed' %}
+<form method="post" action="{% url 'cases:confirm' case.pk %}" class="card border-highlight flex flex-col gap-4 p-5">
+  {% csrf_token %}<input type="hidden" name="analysis" value="{{ analysis.pk }}">
+  <h2 class="font-serif text-lg font-semibold">5. Confirm what we understood</h2>
+  <div class="flex flex-col gap-1.5">
+    <label class="label" for="ct">This case is about</label>
+    <select id="ct" name="case_type" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm sm:w-96">
+      {% for id, label, area in type_choices %}<option value="{{ id }}" {% if id == result.chosen_case_type %}selected{% endif %}>{{ area }}: {{ label }}</option>{% endfor %}
+    </select>
+    <p class="help">Not listed? Change the type in Story & questions.</p>
+  </div>
+  {% if result.counts.conflict %}
+  <label class="bg-danger-soft flex items-start gap-2.5 rounded-lg p-3 text-sm"><input type="checkbox" name="ack_conflicts" value="yes" class="mt-0.5 size-4">
+    <span>There {{ result.counts.conflict|pluralize:"is,are" }} {{ result.counts.conflict }} conflict{{ result.counts.conflict|pluralize }} above. I checked {{ result.counts.conflict|pluralize:"it,them" }} and want to continue; my lawyer will clarify.</span></label>
+  {% endif %}
+  <p class="text-muted-foreground text-sm">By confirming, you say the facts above are correct to the best of your knowledge. Nothing is shared with a lawyer until you choose one in the next step.</p>
+  <button class="btn btn-highlight w-fit" type="submit">{% icon 'check' %} Confirm and choose a lawyer</button>
+</form>
+{% endif %}
+{% endif %}
+{% endblock %}

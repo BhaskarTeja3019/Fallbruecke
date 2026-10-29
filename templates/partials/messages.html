@@ -1,0 +1,10 @@
+{% load ui %}{% for m in thread %}
+<div class="flex {% if m.sender_id == me.pk %}justify-end{% endif %}">
+  <div class="max-w-[85%] rounded-xl px-3.5 py-2.5 text-sm {% if m.sender_id == me.pk %}bg-primary text-primary-foreground{% else %}bg-muted{% endif %}">
+    <p class="mb-1 text-xs opacity-75">{{ m.sender.full_name|default:"Deleted user" }} · {{ m.created_at|date:"d M, H:i" }}</p>
+    <p class="whitespace-pre-line">{{ m.body }}</p>
+  </div>
+</div>
+{% empty %}
+<p class="text-muted-foreground py-6 text-center text-sm">No messages yet.</p>
+{% endfor %}

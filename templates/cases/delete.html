@@ -1,0 +1,13 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Delete case{% endblock %}
+{% block content %}
+<div class="card mx-auto flex w-full max-w-lg flex-col gap-4 p-6">
+  <h1 class="font-serif text-2xl font-semibold">Delete "{{ case.title }}"?</h1>
+  <p class="text-sm">Your story, answers, documents and messages for this case are deleted, and the case's encryption key is destroyed. Any copy, including backups, becomes unreadable. This cannot be undone.</p>
+  {% if case.status == 'shared' %}<p class="bg-warning-soft rounded-lg p-3 text-sm">A lawyer is currently reviewing this case. Deleting it also withdraws your request.</p>{% endif %}
+  <form method="post" class="flex flex-col gap-3" novalidate>{% csrf_token %}
+    {% include "partials/field.html" with field=form.confirm %}
+    <div class="flex gap-2"><button class="btn btn-danger" type="submit">{% icon 'trash-2' %} Delete permanently</button><a class="btn btn-outline" href="{% url 'cases:overview' case.pk %}">Cancel</a></div>
+  </form>
+</div>
+{% endblock %}

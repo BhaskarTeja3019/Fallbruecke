@@ -1,0 +1,124 @@
+import hashlib
+
+from django.conf import settings
+from django.contrib import messages
+from django.contrib.auth import authenticate, login, logout
+from django.core.cache import cache
+from django.db import transaction
+from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
+from django.views.decorators.http import require_http_methods, require_POST
+
+from audit.models import record
+from cases.models import Consent
+
+from .forms import RegisterForm, SignInForm
+from .models import User
+
+
+def _client_ip(request) -> str:
+    # Only REMOTE_ADDR: X-Forwarded-For can be forged unless a trusted proxy sets it.
+    return request.META.get("REMOTE_ADDR", "unknown")
+
+
+def _keys(request, email: str):
+    ip = _client_ip(request)
+    email_hash = hashlib.sha256(email.lower().encode()).hexdigest()[:16]
+    return f"login:ip:{ip}", f"login:acct:{email_hash}", email_hash
+
+
+def _locked(request, email: str) -> bool:
+    ip_key, acct_key, _ = _keys(request, email)
+    limit = settings.LOGIN_MAX_ATTEMPTS
+    return cache.get(acct_key, 0) >= limit or cache.get(ip_key, 0) >= limit * 4
+
+
+def _fail(request, email: str):
+    ip_key, acct_key, email_hash = _keys(request, email)
+    ttl = settings.LOGIN_LOCKOUT_MINUTES * 60
+    for key in (ip_key, acct_key):
+        cache.set(key, cache.get(key, 0) + 1, ttl)
+    record("auth.sign_in_failed", None, None, None, account=email_hash)
+
+
+def _safe_next(request, user):
+    nxt = request.POST.get("next") or request.GET.get("next")
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return nxt
+    return user.home_url
+
+
+DEMO_ACCOUNTS = [
+    ("lena.demo@example.com", "Lena Fischer", "Dismissal letter (employment)"),
+    ("jonas.demo@example.com", "Jonas Weber", "Rent increase (tenancy)"),
+    ("aylin.demo@example.com", "Aylin Kaya", "Child support (family)"),
+    ("kessler.demo@example.com", "Dr. Miriam Kessler", "Employment lawyer"),
+    ("berger.demo@example.com", "Tobias Berger", "Tenancy lawyer"),
+    ("yilmaz.demo@example.com", "Selin Yilmaz", "Family lawyer"),
+    ("admin.demo@example.com", "Platform admin", "Admin console"),
+]
+
+
+@require_http_methods(["GET", "POST"])
+def sign_in(request):
+    if request.user.is_authenticated:
+        return redirect(request.user.home_url)
+    form = SignInForm(request.POST or None)
+    if request.method == "POST":
+        if settings.DEMO_MODE and request.POST.get("demo"):
+            user = User.objects.filter(email=request.POST["demo"], is_demo=True, is_active=True).first()
+            if user:
+                login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+                record("auth.signed_in", user, user, demo=True)
+                return redirect(user.home_url)
+            messages.error(request, "Demo account not found. Run: python manage.py seed_demo")
+        elif form.is_valid():
+            email = form.cleaned_data["email"].lower()
+            if _locked(request, email):
+                messages.error(request, f"Too many attempts. Please wait {settings.LOGIN_LOCKOUT_MINUTES} minutes and try again.")
+            else:
+                user = authenticate(request, username=email, password=form.cleaned_data["password"])
+                if user is None:
+                    _fail(request, email)
+                    messages.error(request, "Email or password is not correct.")
+                else:
+                    ip_key, acct_key, _ = _keys(request, email)
+                    cache.delete(acct_key)
+                    login(request, user)
+                    record("auth.signed_in", user, user)
+                    return redirect(_safe_next(request, user))
+    role = request.GET.get("as", "public")
+    return render(request, "accounts/sign_in.html", {"form": form, "demo_accounts": DEMO_ACCOUNTS if settings.DEMO_MODE else [], "role_hint": role,
+                                                     "next": request.GET.get("next", "")})
+
+
+@require_http_methods(["GET", "POST"])
+def register(request):
+    if request.user.is_authenticated:
+        return redirect(request.user.home_url)
+    role = "lawyer" if request.GET.get("as") == "lawyer" or request.POST.get("role") == "lawyer" else "client"
+    form = RegisterForm(request.POST or None, role=role)
+    if request.method == "POST" and form.is_valid():
+        d = form.cleaned_data
+        with transaction.atomic():
+            user = User.objects.create_user(d["email"], d["password"], full_name=d["full_name"].strip(), role=role,
+                                            preferred_language=d["preferred_language"])
+            Consent.objects.create(user=user, kind=Consent.Kind.PRIVACY_NOTICE, details={"text": form.fields["accept_notice"].label})
+            if role == "lawyer":
+                from lawyers.models import LawyerProfile
+
+                LawyerProfile.objects.create(user=user, firm_name=d["firm_name"], city=d["city"], areas=d["areas"], languages=d["languages"])
+            record("auth.registered", user, user, role=role)
+        login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+        if role == "lawyer":
+            messages.info(request, "Your profile is waiting for verification. People can find you once an admin has checked your registration.")
+        return redirect(user.home_url)
+    return render(request, "accounts/register.html", {"form": form, "role": role})
+
+
+@require_POST
+def sign_out(request):
+    if request.user.is_authenticated:
+        record("auth.signed_out", request.user, request.user)
+    logout(request)
+    return redirect("core:home")

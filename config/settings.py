@@ -1,0 +1,206 @@
+"""
+AI Advocate settings.
+
+Everything secret or environment-specific comes from environment variables (or a .env file).
+Local development works without any setup: missing keys are generated once and stored in
+instance/dev_keys.json (git-ignored). With DEBUG off, missing keys stop the server instead.
+"""
+import json
+import secrets
+from pathlib import Path
+
+import dj_database_url
+from cryptography.fernet import Fernet
+from django.core.exceptions import ImproperlyConfigured
+from dotenv import load_dotenv
+import os
+
+BASE_DIR = Path(__file__).resolve().parent.parent
+load_dotenv(BASE_DIR / ".env")
+
+
+def env(name: str, default: str | None = None) -> str | None:
+    value = os.environ.get(name)
+    return value if value not in (None, "") else default
+
+
+def env_bool(name: str, default: bool = False) -> bool:
+    return (env(name, str(default)) or "").strip().lower() in {"1", "true", "yes", "on"}
+
+
+DEBUG = env_bool("DEBUG", True)
+DEMO_MODE = env_bool("DEMO_MODE", DEBUG)  # demo sign-in buttons and demo reset; never enable in production
+
+INSTANCE_DIR = BASE_DIR / "instance"
+INSTANCE_DIR.mkdir(exist_ok=True)
+
+
+def _dev_keys() -> dict:
+    """Generate local keys once, so the app runs out of the box on a laptop."""
+    path = INSTANCE_DIR / "dev_keys.json"
+    if path.exists():
+        return json.loads(path.read_text())
+    keys = {"SECRET_KEY": secrets.token_urlsafe(50), "FIELD_ENCRYPTION_KEY": Fernet.generate_key().decode()}
+    path.write_text(json.dumps(keys, indent=2))
+    return keys
+
+
+_local = _dev_keys() if DEBUG else {}
+
+SECRET_KEY = env("SECRET_KEY") or _local.get("SECRET_KEY")
+# Master key(s) that wrap each case's own key. Several keys separated by commas = key rotation (first is used to encrypt).
+FIELD_ENCRYPTION_KEYS = [k.strip() for k in (env("FIELD_ENCRYPTION_KEY") or _local.get("FIELD_ENCRYPTION_KEY") or "").split(",") if k.strip()]
+if not SECRET_KEY or not FIELD_ENCRYPTION_KEYS:
+    raise ImproperlyConfigured("Set SECRET_KEY and FIELD_ENCRYPTION_KEY in the environment (see .env.example).")
+
+ALLOWED_HOSTS = [h.strip() for h in (env("ALLOWED_HOSTS", "localhost,127.0.0.1") or "").split(",") if h.strip()]
+CSRF_TRUSTED_ORIGINS = [o.strip() for o in (env("CSRF_TRUSTED_ORIGINS", "") or "").split(",") if o.strip()]
+
+INSTALLED_APPS = [
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "accounts",
+    "core",
+    "audit",
+    "lawyers",
+    "cases",
+    "console",
+]
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "core.middleware.SecurityHeadersMiddleware",
+    "django.contrib.sessions.middleware.SessionMiddleware",
+    "django.middleware.common.CommonMiddleware",
+    "django.middleware.csrf.CsrfViewMiddleware",
+    "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "django.contrib.messages.middleware.MessageMiddleware",
+    "django.middleware.clickjacking.XFrameOptionsMiddleware",
+]
+
+if not DEBUG:  # serves compressed static files in production; runserver handles them in development
+    MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")
+
+ROOT_URLCONF = "config.urls"
+
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "DIRS": [BASE_DIR / "templates"],
+        "APP_DIRS": True,
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.contrib.auth.context_processors.auth",
+                "django.contrib.messages.context_processors.messages",
+                "core.context_processors.site",
+            ],
+        },
+    },
+]
+
+WSGI_APPLICATION = "config.wsgi.application"
+
+# ---------- Database: SQLite by default, PostgreSQL by setting DATABASE_URL ----------
+DATABASES = {
+    "default": dj_database_url.parse(
+        env("DATABASE_URL", f"sqlite:///{(INSTANCE_DIR / 'db.sqlite3').as_posix()}"),
+        conn_max_age=60,
+        ssl_require=env_bool("DATABASE_SSL", False),
+    )
+}
+
+AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "accounts:sign_in"
+LOGIN_REDIRECT_URL = "core:home"
+
+# Argon2id first (OWASP recommendation); others kept only to verify older hashes.
+PASSWORD_HASHERS = [
+    "django.contrib.auth.hashers.Argon2PasswordHasher",
+    "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+    "django.contrib.auth.hashers.ScryptPasswordHasher",
+]
+
+AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 10}},
+    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.NumericPasswordValidator"},
+]
+
+LANGUAGE_CODE = "en-gb"
+TIME_ZONE = "Europe/Berlin"
+USE_I18N = True
+USE_TZ = True
+
+STATIC_URL = "static/"
+STATICFILES_DIRS = [BASE_DIR / "static"]
+STATIC_ROOT = BASE_DIR / "staticfiles"
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"
+        if DEBUG
+        else "whitenoise.storage.CompressedManifestStaticFilesStorage"
+    },
+}
+
+# Evidence files: encrypted, outside any public folder, only served through an authorised view.
+EVIDENCE_ROOT = Path(env("EVIDENCE_ROOT", str(INSTANCE_DIR / "evidence")))
+EVIDENCE_ROOT.mkdir(parents=True, exist_ok=True)
+MAX_UPLOAD_MB = int(env("MAX_UPLOAD_MB", "10"))
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
+FILE_UPLOAD_MAX_MEMORY_SIZE = MAX_UPLOAD_MB * 1024 * 1024
+
+DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# ---------- Sessions and cookies ----------
+SESSION_COOKIE_AGE = 60 * 60 * 8  # 8 hours
+SESSION_COOKIE_HTTPONLY = True
+SESSION_COOKIE_SAMESITE = "Lax"
+CSRF_COOKIE_HTTPONLY = False  # HTMX reads the token from the page, not the cookie; kept default for forms
+CSRF_COOKIE_SAMESITE = "Lax"
+SESSION_COOKIE_NAME = "aia_session"
+CSRF_COOKIE_NAME = "aia_csrf"
+
+# ---------- Transport security (active when DEBUG is off) ----------
+SECURE_CONTENT_TYPE_NOSNIFF = True
+SECURE_REFERRER_POLICY = "same-origin"
+SECURE_CROSS_ORIGIN_OPENER_POLICY = "same-origin"
+X_FRAME_OPTIONS = "DENY"
+if not DEBUG:
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    SECURE_SSL_REDIRECT = env_bool("SECURE_SSL_REDIRECT", True)
+    SECURE_HSTS_SECONDS = int(env("SECURE_HSTS_SECONDS", "31536000"))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+    SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# ---------- Sign-in protection ----------
+LOGIN_MAX_ATTEMPTS = int(env("LOGIN_MAX_ATTEMPTS", "5"))
+LOGIN_LOCKOUT_MINUTES = int(env("LOGIN_LOCKOUT_MINUTES", "15"))
+
+CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
+
+# ---------- AI ----------
+# AI_PROVIDER: rules (no AI, default) | llm (OpenAI-compatible API: Ollama on your computer or Mistral)
+AI_PROVIDER = env("AI_PROVIDER", "rules")
+AI_BASE_URL = (env("AI_BASE_URL", "http://localhost:11434/v1") or "").rstrip("/")
+AI_MODEL = env("AI_MODEL", "qwen2.5:7b")
+AI_API_KEY = env("AI_API_KEY")
+AI_TIMEOUT_SECONDS = int(env("AI_TIMEOUT_SECONDS", "120"))
+
+# Public holidays used for deadline shifting (§193 BGB). Only Berlin is implemented for now.
+HOLIDAY_STATE = "BE"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "root": {"handlers": ["console"], "level": "INFO" if not DEBUG else "WARNING"},
+    "loggers": {"aiadvocate": {"handlers": ["console"], "level": "INFO", "propagate": False}},
+}
