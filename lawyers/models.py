@@ -201,6 +201,22 @@ class VerificationDocument(models.Model):
     size = models.PositiveIntegerField()
     uploaded_at = models.DateTimeField(auto_now_add=True)
     delete_after = models.DateField(null=True, blank=True)
+    check_status = models.CharField(max_length=10, blank=True)  # queued | running | done | failed
+    report_enc = models.TextField(blank=True)
 
     class Meta:
         ordering = ["uploaded_at"]
+
+    @property
+    def report(self) -> dict:
+        if not self.report_enc:
+            return {}
+        import json
+
+        from .verification import _fernet
+
+        return json.loads(_fernet().decrypt(self.report_enc.encode()))
+
+    @property
+    def checking(self):
+        return self.check_status in ("queued", "running")

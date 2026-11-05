@@ -1,0 +1,18 @@
+{% load ui %}<div id="report-{{ d.pk }}" class="flex flex-col gap-2 rounded-lg border p-3"{% if d.checking %} hx-get="{% url 'console:lawyer_doc_report' lp.pk d.pk %}" hx-trigger="every 3s" hx-swap="outerHTML" hx-headers='{"X-Poll": "1"}'{% endif %}>
+  {% if d.checking %}
+    <p class="flex items-center gap-2 text-sm">{% icon 'loader-circle' 'size-4 animate-spin' %} The document checker is reading this file…</p>
+  {% elif d.check_status == 'failed' %}
+    <p class="text-sm">{% badge 'conflict' 'Check failed' %} The file could not be checked. Open it and check it yourself.</p>
+  {% elif d.report %}{% with r=d.report %}
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <span class="flex items-center gap-2 text-sm font-semibold">{% icon 'sparkles' 'size-4' %} Document checker{% if r.warnings %} {% badge 'check' r.headline %}{% else %} {% badge 'ok' 'Nothing to look at' %}{% endif %}</span>
+      <span class="text-muted-foreground text-xs">Read with {{ r.method }}{% if r.ai_used %} + local AI{% endif %}</span>
+    </div>
+    <ul class="flex flex-col gap-1 text-sm">{% for i in r.items %}
+      <li class="flex items-start gap-2">{% if i.status == 'ok' %}<span class="text-success">{% icon 'circle-check' 'size-4' %}</span>{% elif i.status == 'warn' %}<span class="text-warning">{% icon 'triangle-alert' 'size-4' %}</span>{% else %}<span class="text-muted-foreground">{% icon 'info' 'size-4' %}</span>{% endif %}<span>{{ i.text }}</span></li>
+    {% endfor %}</ul>
+    <p class="text-muted-foreground text-xs">An aid for you, not a decision. A good forgery can pass these checks; the directory check and the contact code are the proof.</p>
+  {% endwith %}{% else %}
+    <p class="text-muted-foreground text-sm">Not checked yet.</p>
+  {% endif %}
+</div>

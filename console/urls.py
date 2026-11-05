@@ -12,6 +12,7 @@ urlpatterns = [
     path("lawyers/<int:pk>/verify/", views.verify_lawyer, name="verify_lawyer"),
     path("lawyers/<int:pk>/check/", views.lawyer_check, name="lawyer_check"),
     path("lawyers/<int:pk>/documents/<int:doc_id>/", views.lawyer_document, name="lawyer_document"),
+    path("lawyers/<int:pk>/documents/<int:doc_id>/report/", views.lawyer_doc_report, name="lawyer_doc_report"),
     path("ai-review/", views.ai_review, name="ai_review"),
     path("ai-review/<int:pk>/done/", views.mark_reviewed, name="mark_reviewed"),
     path("requests/", views.data_requests, name="requests"),

@@ -164,3 +164,92 @@ class VerificationTests(TestCase):
         r = self.lawyer.post("/lawyer/verification/", {"action": "upload", "kind": "id_card",
                                                       "file": SimpleUploadedFile("x.txt", b"hello")}, follow=True, **H)
         self.assertContains(r, "PDF, PNG or JPG")
+
+
+class DocumentCheckTests(TestCase):
+    """The document checker reads, compares and flags; it never verifies by itself."""
+
+    def setUp(self):
+        from datetime import date
+
+        from . import verification as vf
+
+        self.admin = User.objects.create_user("a3@example.com", "x" * 12, full_name="Admin", role="admin")
+        u = User.objects.create_user("nowak@example.de", "x" * 12, full_name="Katarzyna Nowak", role="lawyer")
+        self.lp = LawyerProfile.objects.create(user=u, firm_name="Kanzlei Nowak", areas=["employment"], specialist_titles=["employment"], languages=["de"])
+        vf.save_claim(self.lp, u, "Berlin", date(2023, 4, 1), "Katarzyna Nowak", "Kanzlei Nowak, Berlin")
+        self.vf, self.u = vf, u
+
+    def _upload(self, name, data, kind):
+        return self.vf.add_document(self.lp, self.u, kind, SimpleUploadedFile(name, data))
+
+    def test_text_pdf_matches_and_directory_comparison(self):
+        from . import samplefiles
+
+        self.vf.record_directory(self.lp, self.admin, __import__("datetime").date(2023, 4, 1), "Berlin", [], True, "")
+        doc = self._upload("cert.pdf", samplefiles.text_pdf(samplefiles.SPECIALIST), "specialist")
+        doc.refresh_from_db()
+        self.assertEqual(doc.check_status, "done")
+        r = doc.report
+        texts = " | ".join(i["text"] for i in r["items"])
+        self.assertEqual(r["method"], "PDF text")
+        self.assertIn("Name matches", texts)
+        self.assertIn("Bar association: Berlin", texts)
+        # The title is on the certificate but the admin did not find it in the directory -> flagged
+        self.assertIn("Fachanwalt für Arbeitsrecht is on the document but was not found in the directory", texts)
+        self.assertTrue(AuditEvent.objects.filter(action="lawyer.document_checked").exists())
+        self.assertNotIn(b"Nowak", doc.report_enc.encode())  # the report is encrypted at rest
+
+    def test_wrong_name_editor_and_expiry_are_flagged(self):
+        from . import samplefiles
+
+        lines = ["Rechtsanwaltskammer Hamburg", "Anwaltsausweis", "Max Mustermann", "zugelassen seit 01.04.2019", "gueltig bis 31.12.2020"]
+        doc = self._upload("card.pdf", samplefiles.text_pdf(lines, producer="Adobe Photoshop 25.0"), "id_card")
+        doc.refresh_from_db()
+        texts = " | ".join(i["text"] for i in doc.report["items"])
+        self.assertIn("Name differs", texts)
+        self.assertIn("Hamburg, but Berlin was entered", texts)
+        self.assertIn("01.04.2019, but 01.04.2023 was entered", texts)
+        self.assertIn("expired on 31.12.2020", texts)
+        self.assertIn("image or PDF editor", texts)
+        self.assertGreaterEqual(doc.report["warnings"], 5)
+
+    def test_photo_with_ocr(self):
+        from . import doccheck, samplefiles
+
+        if not doccheck.ocr_status()["installed"]:
+            self.skipTest("Tesseract is not installed here")
+        doc = self._upload("card.png", samplefiles.text_png(samplefiles.ID_CARD), "id_card")
+        doc.refresh_from_db()
+        texts = " | ".join(i["text"] for i in doc.report["items"])
+        self.assertEqual(doc.report["method"], "text recognition (OCR)")
+        self.assertIn("Name matches", texts)
+        self.assertIn("Admission date 01.04.2023 appears", texts)
+        self.assertIn("Valid until 31.12.2028", texts)
+
+    def test_never_sent_to_cloud_ai(self):
+        from django.test import override_settings
+
+        from intelligence import llm
+
+        from . import doccheck
+
+        calls = []
+        llm._transport = __import__("httpx").MockTransport(lambda req: calls.append(req) or __import__("httpx").Response(200, json={}))
+        try:
+            with override_settings(AI_PROVIDER="llm", AI_BASE_URL="https://api.mistral.ai/v1", AI_ALLOW_REMOTE=True, AI_REMOTE_HOSTS=["api.mistral.ai"]):
+                self.assertEqual(doccheck.ai_fields("Rechtsanwaltskammer Berlin Anwaltsausweis Katarzyna Nowak zugelassen seit 01.04.2023"), {})
+        finally:
+            llm._transport = None
+        self.assertEqual(calls, [])
+
+    def test_admin_sees_report_lawyer_does_not(self):
+        from . import samplefiles
+
+        doc = self._upload("cert.pdf", samplefiles.text_pdf(samplefiles.SPECIALIST), "specialist")
+        adm, law = Client(), Client()
+        adm.force_login(self.admin)
+        law.force_login(self.u)
+        self.assertContains(adm.get(f"/console/lawyers/{self.lp.pk}/check/", **H), "Document checker")
+        self.assertNotContains(law.get("/lawyer/verification/", **H), "Document checker")
+        self.assertNotEqual(law.get(f"/console/lawyers/{self.lp.pk}/documents/{doc.pk}/report/", **H).status_code, 200)

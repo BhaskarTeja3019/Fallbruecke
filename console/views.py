@@ -18,6 +18,7 @@ from cases import services
 from cases.models import Analysis, Case, DataRequest, Mandate
 from core.decorators import role_required
 from intelligence import llm
+from lawyers.doccheck import ocr_status
 from lawyers.models import LawyerProfile
 from legal.catalog import AREAS, CASE_TYPES
 
@@ -128,6 +129,15 @@ def lawyer_check(request, pk):
             v.refresh_from_db()
         except vf.VerificationError as exc:
             messages.error(request, str(exc))
+    elif action == "doccheck":
+        from lawyers import doccheck
+        from lawyers.models import VerificationDocument
+
+        doc_id = request.POST.get("doc", "")
+        doc = get_object_or_404(VerificationDocument, pk=int(doc_id) if doc_id.isdigit() else 0, verification=v)
+        doccheck.start(doc)
+        record("lawyer.document_check_started", request.user, lp, kind=doc.kind)
+        return redirect("console:lawyer_check", pk=lp.pk)
     elif action == "recheck":
         vf.start_recheck(lp, request.user)
         messages.info(request, "Re-check started. Check the directory again and save.")
@@ -241,7 +251,9 @@ def ai_agents(request):
             ("Reviewer", "Removes advice, dates or amounts not in the input, links and injected instructions."),
             ("Intake interviewer", "Asks one question at a time; rules choose the question, the person confirms every answer."),
             ("Lawyer assistant", "Brief, open questions and a draft message for the lawyer; never sends anything."),
+            ("Document checker", "Reads lawyer licence documents (text or OCR), compares them with the directory check and flags edits; local only."),
         ],
+        "ocr": ocr_status(),
     })
 
 
@@ -318,3 +330,13 @@ def lawyer_import(request):
     if request.method not in ("GET", "POST"):
         return HttpResponse(status=405)
     return render(request, "console/lawyer_import.html", ctx)
+
+
+@admin_only
+@require_GET
+def lawyer_doc_report(request, pk, doc_id):
+    from lawyers.models import VerificationDocument
+
+    lp = get_object_or_404(LawyerProfile, pk=pk)
+    d = get_object_or_404(VerificationDocument, pk=doc_id, verification__profile=lp)
+    return render(request, "console/_doc_report.html", {"lp": lp, "d": d})

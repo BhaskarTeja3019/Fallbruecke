@@ -29,6 +29,9 @@
   <section class="card flex flex-col gap-3 p-5">
     <h2 class="font-semibold">The agents</h2>
     <ul class="flex flex-col gap-2.5 text-sm">{% for name, what in agents %}<li class="flex flex-col"><span class="font-medium">{{ name }}</span><span class="text-muted-foreground text-xs">{{ what }}</span></li>{% endfor %}</ul>
+    <div class="border-t pt-3 text-sm"><span class="font-medium">Text recognition (OCR)</span>
+      {% if ocr.installed %}{% badge 'ok' 'Installed' %}{% if not ocr.german %} <span class="text-warning text-xs">German language pack missing: reinstall Tesseract and tick German.</span>{% endif %}
+      {% else %}{% badge 'missing' 'Not installed' %}<span class="text-muted-foreground block text-xs">Scans and photos can't be read. Install Tesseract for Windows (README). Text PDFs still work.</span>{% endif %}</div>
   </section>
 </div>
 <section class="card overflow-hidden">

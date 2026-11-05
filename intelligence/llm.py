@@ -34,7 +34,11 @@ class LlmConfig:
 
     @property
     def is_local(self) -> bool:
-        return any(h in self.base_url for h in ("localhost", "127.0.0.1", "host.docker.internal"))
+        # Compare the exact host name: "localhost.example.com" must not count as local.
+        from urllib.parse import urlsplit
+
+        host = (urlsplit(self.base_url).hostname or "").lower()
+        return host in {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
 
 def llm_config() -> LlmConfig:

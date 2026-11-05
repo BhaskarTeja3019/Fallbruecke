@@ -156,6 +156,11 @@ class CloudGuardTests(TestCase):
         self.assertFalse(ok)
         self.assertIn("not on the allowed list", why)
 
+    @override_settings(AI_PROVIDER="llm", AI_BASE_URL="http://localhost.attacker.example/v1", AI_ALLOW_REMOTE=False)
+    def test_lookalike_localhost_is_not_local(self):
+        self.assertFalse(llm.llm_config().is_local)
+        self.assertFalse(llm.remote_allowed(llm.llm_config())[0])
+
     @override_settings(AI_PROVIDER="llm", AI_BASE_URL="https://api.mistral.ai/v1", AI_ALLOW_REMOTE=True, AI_REMOTE_HOSTS=["api.mistral.ai"])
     def test_listed_eu_host_allowed(self):
         self.assertTrue(llm.remote_allowed(llm.llm_config())[0])

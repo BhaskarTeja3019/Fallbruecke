@@ -73,6 +73,9 @@ def add_document(lp: LawyerProfile, actor, kind: str, upload) -> VerificationDoc
         data_enc=_fernet().encrypt(checked.data), sha256=hashlib.sha256(checked.data).hexdigest(), size=len(checked.data),
     )
     record("lawyer.verification_document_added", actor, lp, kind=kind, sha256=doc.sha256)
+    from . import doccheck
+
+    doccheck.start(doc)  # the document check agent reads it in the background
     return doc
 
 

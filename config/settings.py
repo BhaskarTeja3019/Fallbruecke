@@ -131,6 +131,10 @@ PASSWORD_HASHERS = [
 # Federal lawyer directory (Bundesweites Amtliches Anwaltsverzeichnis), used by admins to check lawyers by hand.
 LAWYER_DIRECTORY_URL = env("LAWYER_DIRECTORY_URL", "https://www.bea-brak.de/bravsearch/")
 
+# Text recognition (Tesseract OCR) for scanned documents. Found automatically in the usual Windows folder.
+_TESS_WIN = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+TESSERACT_CMD = env("TESSERACT_CMD", str(_TESS_WIN) if _TESS_WIN.exists() else "")
+
 # One-time invite / set-password links stay valid for 7 days.
 PASSWORD_RESET_TIMEOUT = 7 * 24 * 3600
 

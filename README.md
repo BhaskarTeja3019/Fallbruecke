@@ -136,6 +136,25 @@ scraping.
 
 ---
 
+### Document checker (AI reads the licence documents)
+
+When a lawyer uploads their lawyer ID card or Fachanwalt certificate, the document checker reads it on this computer,
+compares name, bar association, admission date, specialist titles and expiry with what the lawyer entered and with your
+directory check, and flags warning signs (made with an image editor, changed after creation, low resolution). The report
+appears under **Documents** on the admin **Check** page. It is an aid, not a decision: it cannot prove a document is
+genuine. Licence documents are never sent to a cloud AI; only the local model can help read them.
+
+Text PDFs work out of the box. For **scans and photos** install text recognition (Tesseract) once:
+
+1. Go to https://github.com/UB-Mannheim/tesseract/wiki and download the **Windows 64-bit installer**.
+2. Run it. On **Choose Components**, open **Additional language data** and tick **German**.
+3. Keep the folder `C:\Program Files\Tesseract-OCR` (the app finds it there automatically; otherwise set `TESSERACT_CMD` in `.env`).
+4. Restart the server. **Admin → AI and agents** shows "Text recognition (OCR): Installed".
+
+Try it with the invented samples in `samples/`: `sample-lawyer-id-card.png` and `sample-fachanwalt-certificate.pdf`.
+
+---
+
 ## Import lawyers (CSV)
 
 Only for lawyers who **agreed** to be listed (keep their email or form). Admin → **Lawyer verification** → **Import lawyers**:
@@ -196,7 +215,7 @@ HSTS preload note.
 python manage.py test
 ```
 
-75 tests: lawyer verification (gates, codes, documents, expiry), lawyer CSV import and invite links, agents (reviewer, quote-checked reading, interview, jobs, rate limit, lawyer brief), cloud AI guard,
+81 tests: document checker (PDF text, OCR, mismatches, editors, expiry, never to cloud AI), lawyer verification (gates, codes, documents, expiry), lawyer CSV import and invite links, agents (reviewer, quote-checked reading, interview, jobs, rate limit, lawyer brief), cloud AI guard,
 two-factor sign-in, idle sign-out, deadline rules (holidays, month ends, fallbacks), catalogue, guardrails, pseudonymisation, upload checks,
 document reading, classification, cross-check, the AI path with a fake AI server (names never sent, advice removed,
 fake citations and categories dropped, fallback to rules), encryption at rest, tamper detection, access control,

@@ -8,6 +8,8 @@ python-dotenv==1.2.4
 whitenoise==6.12.0
 dj-database-url==3.1.2
 qrcode==8.2
+pillow==13.0.0
+pytesseract==0.3.13
 # Optional:
 #   PostgreSQL:            pip install "psycopg[binary]>=3.2"
-#   Text from images (OCR): pip install pytesseract pillow  (and install Tesseract itself)
+#   Text recognition (OCR): install Tesseract itself (see README); the Python parts are above
