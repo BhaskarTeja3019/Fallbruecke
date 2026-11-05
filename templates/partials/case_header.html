@@ -28,7 +28,12 @@
   </ol>
   <nav class="bg-muted flex gap-1 overflow-x-auto rounded-lg p-1" aria-label="Case sections">
     {% for key, label in tabs %}
-    <a class="tab {% if tab == key %}tab-active{% endif %}" href="{% if key == 'overview' %}{% url 'cases:overview' case.pk %}{% elif key == 'facts' %}{% url 'cases:facts' case.pk %}{% elif key == 'documents' %}{% url 'cases:documents' case.pk %}{% elif key == 'summary' %}{% url 'cases:summary' case.pk %}{% elif key == 'lawyers' %}{% url 'cases:lawyers' case.pk %}{% else %}{% url 'cases:messages' case.pk %}{% endif %}">{{ label }}</a>
+    <a class="tab {% if tab == key %}tab-active{% endif %}" href="{% if key == 'overview' %}{% url 'cases:overview' case.pk %}{% elif key == 'facts' %}{% url 'cases:facts' case.pk %}{% elif key == 'interview' %}{% url 'agents:interview' case.pk %}{% elif key == 'documents' %}{% url 'cases:documents' case.pk %}{% elif key == 'summary' %}{% url 'cases:summary' case.pk %}{% elif key == 'lawyers' %}{% url 'cases:lawyers' case.pk %}{% else %}{% url 'cases:messages' case.pk %}{% endif %}">{{ label }}</a>
     {% endfor %}
   </nav>
+  {% if job %}
+  <div hx-get="{{ job.poll_url }}?next={{ request.path|urlencode }}" hx-trigger="load" hx-swap="outerHTML" hx-headers='{"X-Poll": "1"}'>
+    {% include "agents/_progress.html" with job=job.job poll_url=job.poll_url %}
+  </div>
+  {% endif %}
 </div>

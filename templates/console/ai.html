@@ -1,0 +1,41 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}AI and agents{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">AI and agents</h1>
+  <p class="text-muted-foreground">Where the AI runs, which model, and what each agent did. No case content is shown here.</p></div>
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card flex flex-col gap-4 p-5">
+    <div class="flex items-center justify-between gap-2"><h2 class="font-semibold">Where the AI runs</h2>
+      {% if provider != 'llm' %}{% badge 'draft' 'Rules only' %}{% elif cfg.is_local %}{% badge 'ok' 'On this computer' %}{% elif allowed %}{% badge 'shared' 'EU cloud' %}{% else %}{% badge 'conflict' 'Blocked' %}{% endif %}</div>
+    <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+      <dt class="text-muted-foreground">Mode</dt><dd>{% if provider == 'llm' %}AI model{% else %}Built-in rules (no AI){% endif %}</dd>
+      {% if provider == 'llm' %}
+      <dt class="text-muted-foreground">Address</dt><dd class="break-all">{{ cfg.base_url }}</dd>
+      <dt class="text-muted-foreground">Model</dt><dd>{{ cfg.model }}</dd>
+      <dt class="text-muted-foreground">Cloud AI</dt><dd>{% if allow_remote %}Allowed for: {{ remote_hosts|join:", " }}{% else %}Switched off{% endif %}</dd>
+      {% if not allowed %}<dt class="text-muted-foreground">Note</dt><dd class="text-destructive">{{ why }}</dd>{% endif %}
+      {% endif %}
+      <dt class="text-muted-foreground">Limit</dt><dd>{{ per_hour }} AI runs per person per hour</dd>
+    </dl>
+    {% if provider == 'llm' and cfg.is_local %}
+      {% if models.ok %}
+        <p class="text-sm">Installed models: {% for m in models.models %}<span class="chip bg-muted">{{ m }}</span> {% empty %}none{% endfor %}</p>
+        {% if not models.has_model %}<p class="bg-warning-soft rounded-lg p-3 text-sm">The model <code>{{ cfg.model }}</code> is not installed. Run: <code>ollama pull {{ cfg.model }}</code></p>{% endif %}
+      {% else %}<p class="bg-warning-soft rounded-lg p-3 text-sm">{{ models.error }} Start the Ollama app, then reload this page.</p>{% endif %}
+    {% endif %}
+    <div id="ai-status" class="text-sm"></div>
+    {% if provider == 'llm' %}<button class="btn btn-outline btn-sm w-fit" hx-post="{% url 'console:ai_test' %}" hx-target="#ai-status" hx-indicator="#ai-spin">{% icon 'activity' %} Test the model <span id="ai-spin" class="htmx-indicator">{% icon 'loader-circle' 'size-4 spin' %}</span></button>{% endif %}
+  </section>
+  <section class="card flex flex-col gap-3 p-5">
+    <h2 class="font-semibold">The agents</h2>
+    <ul class="flex flex-col gap-2.5 text-sm">{% for name, what in agents %}<li class="flex flex-col"><span class="font-medium">{{ name }}</span><span class="text-muted-foreground text-xs">{{ what }}</span></li>{% endfor %}</ul>
+  </section>
+</div>
+<section class="card overflow-hidden">
+  <h2 class="border-b px-5 py-3 font-semibold">Recent agent runs</h2>
+  <div class="overflow-x-auto"><table class="table">
+    <thead><tr><th>Started</th><th>Agent</th><th>Who</th><th>Status</th><th>Time</th><th>Engine</th></tr></thead>
+    <tbody>{% for j in jobs %}<tr><td class="whitespace-nowrap text-xs">{{ j.created_at|date:"d M, H:i:s" }}</td><td>{{ j.get_kind_display }}</td><td class="text-xs">{{ j.created_by.role|default:"—" }}</td><td>{% badge j.status j.get_status_display %}</td><td class="text-xs">{{ j.seconds }} s</td><td class="text-xs">{{ j.provider|default:"—" }}</td></tr>{% empty %}<tr><td colspan="6" class="text-muted-foreground">No runs yet.</td></tr>{% endfor %}</tbody>
+  </table></div>
+</section>
+{% endblock %}

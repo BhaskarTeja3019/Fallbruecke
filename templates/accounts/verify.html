@@ -1,0 +1,18 @@
+{% extends "layouts/plain.html" %}{% load ui %}
+{% block title %}Two-factor sign-in{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-sm px-4 py-16">
+  <form method="post" class="card flex flex-col gap-4 p-6" novalidate>{% csrf_token %}
+    <span class="bg-accent text-accent-foreground inline-flex size-10 items-center justify-center rounded-lg">{% icon 'shield-check' 'size-5' %}</span>
+    <div class="flex flex-col gap-1">
+      <h1 class="font-serif text-2xl font-semibold">Enter your code</h1>
+      <p class="text-muted-foreground text-sm">Open your authenticator app and enter the 6-digit code for AI Advocate.</p>
+    </div>
+    <label for="code" class="label">Code</label>
+    <input id="code" name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9 ]{6,7}" maxlength="7" required autofocus
+           class="w-full rounded-lg border border-input bg-card px-3 py-2 text-center font-mono text-xl tracking-[0.4em]">
+    <button class="btn btn-primary" type="submit">Verify and sign in</button>
+    <a class="link text-muted-foreground text-xs" href="{% url 'accounts:sign_in' %}">Start again</a>
+  </form>
+</div>
+{% endblock %}

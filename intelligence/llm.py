@@ -49,9 +49,26 @@ def llm_enabled() -> bool:
 _transport: httpx.BaseTransport | None = None
 
 
-def chat_completion(cfg: LlmConfig, messages: list[dict], json_mode: bool = True, max_tokens: int = 1800) -> str:
-    if not cfg.is_local and not cfg.base_url.startswith("https://"):
-        raise LlmError("Remote AI services must use https.")
+def remote_allowed(cfg: LlmConfig) -> tuple[bool, str]:
+    """Cloud AI only when switched on, over https, and to an allow-listed (EU) host."""
+    if cfg.is_local:
+        return True, "local"
+    from urllib.parse import urlparse
+
+    host = (urlparse(cfg.base_url).hostname or "").lower()
+    if not settings.AI_ALLOW_REMOTE:
+        return False, "Cloud AI is switched off (AI_ALLOW_REMOTE=false). Use a local model or switch it on in .env."
+    if not cfg.base_url.startswith("https://"):
+        return False, "Remote AI services must use https."
+    if host not in settings.AI_REMOTE_HOSTS:
+        return False, f"{host} is not on the allowed list (AI_REMOTE_HOSTS)."
+    return True, "remote"
+
+
+def chat_completion(cfg: LlmConfig, messages: list[dict], json_mode: bool = True, max_tokens: int = 1200) -> str:
+    ok, why = remote_allowed(cfg)
+    if not ok:
+        raise LlmError(why)
     headers = {"Content-Type": "application/json"}
     if cfg.api_key:
         headers["Authorization"] = f"Bearer {cfg.api_key}"
@@ -95,6 +112,22 @@ def extract_json(text: str) -> dict:
         except ValueError:
             pass
     raise LlmError("The AI did not return valid JSON.")
+
+
+def ollama_models() -> dict:
+    """Models installed in a local Ollama (empty for other providers)."""
+    cfg = llm_config()
+    if not cfg.is_local:
+        return {"ok": None, "models": []}
+    base = cfg.base_url[:-3] if cfg.base_url.endswith("/v1") else cfg.base_url
+    try:
+        with httpx.Client(timeout=5, transport=_transport) as client:
+            res = client.get(f"{base}/api/tags")
+        res.raise_for_status()
+        models = [m.get("name", "") for m in res.json().get("models", [])]
+        return {"ok": True, "models": models, "has_model": any(m.split(":")[0] == cfg.model.split(":")[0] and (":" not in cfg.model or m == cfg.model) for m in models)}
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "models": [], "error": f"Ollama is not reachable at {base}. Is it running? ({type(exc).__name__})"}
 
 
 def ping() -> dict:

@@ -27,3 +27,30 @@ class SecurityHeadersMiddleware:
             # Case data must not stay in shared caches or the back/forward cache of a shared computer.
             response.headers["Cache-Control"] = "no-store"
         return response
+
+
+class IdleTimeoutMiddleware:
+    """Sign people out after a period without activity (shared or unattended computers)."""
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        import time
+
+        from django.conf import settings
+        from django.contrib import messages
+        from django.contrib.auth import logout
+        from django.shortcuts import redirect
+
+        if getattr(request, "user", None) is not None and request.user.is_authenticated:
+            now = int(time.time())
+            last = request.session.get("last_seen", now)
+            if now - last > settings.IDLE_TIMEOUT_MINUTES * 60:
+                logout(request)
+                messages.info(request, f"You were signed out after {settings.IDLE_TIMEOUT_MINUTES} minutes without activity.")
+                return redirect("accounts:sign_in")
+            # Background polling does not count as activity.
+            if not request.headers.get("X-Poll"):
+                request.session["last_seen"] = now
+        return self.get_response(request)

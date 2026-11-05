@@ -20,9 +20,12 @@
         <a class="nav-link {% if '/console/lawyers' in p %}nav-active{% endif %}" href="{% url 'console:lawyers' %}">{% icon 'badge-check' %} Lawyer verification</a>
         <a class="nav-link {% if '/ai-review' in p %}nav-active{% endif %}" href="{% url 'console:ai_review' %}">{% icon 'sparkles' %} AI review</a>
         <a class="nav-link {% if '/requests' in p %}nav-active{% endif %}" href="{% url 'console:requests' %}">{% icon 'scroll-text' %} Data requests</a>
+        <a class="nav-link {% if '/console/ai' in p %}nav-active{% endif %}" href="{% url 'console:ai' %}">{% icon 'activity' %} AI and agents</a>
+        <a class="nav-link {% if '/console/security' in p %}nav-active{% endif %}" href="{% url 'console:security' %}">{% icon 'shield-check' %} Security status</a>
         <a class="nav-link {% if '/audit' in p %}nav-active{% endif %}" href="{% url 'console:audit' %}">{% icon 'list-checks' %} Audit log</a>
       {% endif %}
       {% endwith %}
+      <a class="nav-link {% if '/accounts/security' in request.path %}nav-active{% endif %}" href="{% url 'accounts:security' %}">{% icon 'lock' %} Sign-in security{% if not user.totp_enabled and user.role != 'client' %} <span class="bg-highlight ml-auto size-2 rounded-full" aria-label="not set up"></span>{% endif %}</a>
       <div class="mt-auto flex flex-col gap-2 border-t border-sidebar-accent pt-4">
         <div class="flex items-center gap-3 px-2">
           <span class="bg-sidebar-accent flex size-9 items-center justify-center rounded-full text-xs font-semibold">{{ user.initials }}</span>

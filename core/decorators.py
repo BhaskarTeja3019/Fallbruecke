@@ -1,6 +1,9 @@
 from functools import wraps
 
+from django.conf import settings
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
+from django.shortcuts import redirect
 from django.http import Http404
 
 
@@ -13,6 +16,9 @@ def role_required(role: str):
         def wrapped(request, *args, **kwargs):
             if request.user.role != role:
                 raise Http404
+            if role in settings.REQUIRE_2FA_ROLES and not request.user.totp_enabled:
+                messages.info(request, "Please set up two-factor sign-in before continuing.")
+                return redirect("accounts:security")
             return view(request, *args, **kwargs)
 
         return wrapped

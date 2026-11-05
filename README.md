@@ -27,6 +27,8 @@ If it is missing, install it from https://www.python.org/downloads/ and tick **"
    ```
    .venv\Scripts\activate
    ```
+   In **PowerShell** use `.venv\Scripts\Activate.ps1`. If PowerShell refuses ("running scripts is disabled"), run once:
+   `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` and answer `Y`.
    You now see `(.venv)` at the start of the line.
 5. Install the packages (once):
    ```
@@ -47,7 +49,7 @@ If it is missing, install it from https://www.python.org/downloads/ and tick **"
 9. Open **http://127.0.0.1:8000** in your browser. Sign in with a demo account (one click) or create your own.
    Password for all demo accounts: `advocate-demo-2026`.
 
-Stop the server with **Ctrl + C**. Next time you only need steps 2, 4 and 8.
+Stop the server with **Ctrl + C**. Next time you only need steps 2, 4 and 8. **After an update**, also run steps 5 and 6 (new packages and database changes).
 
 On macOS/Linux use `python3` and `source .venv/bin/activate` instead.
 
@@ -67,18 +69,49 @@ Sample letters to upload are in `samples/` (PDF and TXT).
 
 ---
 
-## Connect a free AI model (optional)
+## Run the AI agents locally (Ollama, offline)
 
-Without AI the platform uses built-in rules (keyword classification and a template summary). To use an AI model,
-copy `.env.example` to `.env` and choose one option, then restart the server:
+Without AI everything works on built-in rules. To switch on the AI agents **on your own computer** (nothing leaves it):
 
-- **Ollama (free, on your computer, nothing leaves it):** install from https://ollama.com, run `ollama pull qwen2.5:7b`,
-  then in `.env`: `AI_PROVIDER=llm`, `AI_BASE_URL=http://localhost:11434/v1`, `AI_MODEL=qwen2.5:7b`.
-- **Mistral (free API key, EU company):** create a key at https://console.mistral.ai, switch off "Anonymous improvement
-  data", then: `AI_PROVIDER=llm`, `AI_BASE_URL=https://api.mistral.ai/v1`, `AI_MODEL=mistral-small-latest`, `AI_API_KEY=...`.
+1. Install Ollama for Windows from https://ollama.com/download and start it (it runs in the system tray).
+2. In a new Command Prompt, download a model that fits **8 GB RAM** (about 2 GB, once):
+   ```
+   ollama pull qwen2.5:3b
+   ```
+   Test it: `ollama run qwen2.5:3b "Say hello"` (type `/bye` to leave). With 16 GB RAM or more use `qwen2.5:7b`.
+3. In the project folder, copy the settings file (once): `copy .env.example .env`
+4. Open `.env` in Notepad and set these three lines (remove the `#` in front):
+   ```
+   AI_PROVIDER=llm
+   AI_BASE_URL=http://localhost:11434/v1
+   AI_MODEL=qwen2.5:3b
+   ```
+5. Restart the server (`Ctrl + C`, then `python manage.py runserver`).
+6. Sign in as **admin** → **AI and agents**: it shows whether Ollama is reachable and the model is installed.
 
-Check it under **Admin → Overview → AI service → Test connection**. If the AI is unreachable, the rules are used and the
-summary says so.
+**On 8 GB:** close other heavy apps (browser tabs, Teams). The first answer takes longer while the model loads
+(up to a minute); after that a case-prep run takes about 1-3 minutes. You can keep working; the page updates by itself.
+
+### The agents
+
+| Agent | What it does | Safety rule |
+| --- | --- | --- |
+| Document reader | Finds letter date, sender, dates and amounts | Keeps a value only if its exact words are in the letter |
+| Sorter | Suggests the topic from a fixed list | Rules first; the AI cannot invent a category |
+| Summariser | Plain-language summary | No legal labels for the person; names removed before the AI sees text |
+| Reviewer | Checks every AI sentence | Removes advice, dates/amounts not in the file, links, injected instructions |
+| Intake interviewer | Chat: one question at a time | Rules choose the question; the person confirms every answer; "Will I win?" goes to the lawyer |
+| Lawyer assistant | Brief, open questions, draft first message | Only after the conflict check; it never sends anything |
+
+### Optional: EU cloud model (Mistral)
+
+Blocked by default. It runs only if `.env` has `AI_ALLOW_REMOTE=true` **and** the host is in `AI_REMOTE_HOSTS`
+(default `api.mistral.ai`), over HTTPS. Names and contact details are removed first. See `.env.example`, Option B.
+
+### Two-factor sign-in
+
+Every user can turn it on under **Sign-in security** (any authenticator app). Outside demo mode it is **required**
+for lawyers and admins (`REQUIRE_2FA_ROLES`). **Admin → Security status** shows a live checklist of this installation.
 
 ---
 
@@ -106,14 +139,14 @@ dates ──────────► deadline engine (fixed legal rules only)
 | Area | What is done |
 | --- | --- |
 | Passwords | Argon2id, minimum 10 characters, common-password check |
-| Sign-in | Lock after 5 failed attempts (per account and per IP), session cookie HttpOnly + SameSite, 8 h sessions, no open redirects |
+| Sign-in | Lock after 5 failed attempts (per account and per IP), optional TOTP two-factor (required for lawyers and admins outside demo), sign-out after 30 minutes idle, HttpOnly + SameSite cookies, no open redirects |
 | Access | Deny by default: a person sees only their cases; a lawyer only cases they hold a request for, and only the consented parts; admins see no case content (404, so nothing is revealed) |
 | Encryption at rest | Each case has its own key (Fernet/AES), wrapped by a rotatable master key. Story, answers, document text, files and messages are encrypted. Deleting a case destroys its key |
 | Uploads | Real file type checked from the content (PDF/PNG/JPG/TXT), size limit, PDFs with scripts rejected, random file names outside any public folder, downloads only through an authorised view with `Content-Disposition: attachment` and a sandbox CSP |
 | Integrity | SHA-256 per file (browser + server compared), per-case hash-chained evidence ledger, re-checked on every download |
 | Audit | Append-only, hash-chained audit log for every write, view and export; tampering is detected in the admin console |
 | Web | CSRF on every form, strict Content-Security-Policy (no inline scripts or styles), X-Frame-Options DENY, no-store caching for signed-in pages, HSTS + secure cookies when `DEBUG=false` |
-| AI | Pseudonymisation, prompt-injection fencing, JSON validation, HTTPS required for remote AI, no redirects followed |
+| AI | Local by default; cloud only for allow-listed EU hosts over HTTPS. Pseudonymisation, prompt-injection fencing, JSON validation, reviewer agent, quote-checked extraction, per-user rate limit, every agent run audited |
 | Secrets | Only from environment variables; local keys are generated into `instance/` (never commit or share this folder) |
 
 `python manage.py check --deploy` (with `DEBUG=false` and real keys) shows no security issues apart from an optional
@@ -127,7 +160,8 @@ HSTS preload note.
 python manage.py test
 ```
 
-48 tests: deadline rules (holidays, month ends, fallbacks), catalogue, guardrails, pseudonymisation, upload checks,
+66 tests: agents (reviewer, quote-checked reading, interview, jobs, rate limit, lawyer brief), cloud AI guard,
+two-factor sign-in, idle sign-out, deadline rules (holidays, month ends, fallbacks), catalogue, guardrails, pseudonymisation, upload checks,
 document reading, classification, cross-check, the AI path with a fake AI server (names never sent, advice removed,
 fake citations and categories dropped, fallback to rules), encryption at rest, tamper detection, access control,
 CSRF, sign-in lockout, open-redirect protection, matching filters and the full request → accept → message flow.

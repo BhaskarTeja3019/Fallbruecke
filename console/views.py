@@ -1,4 +1,6 @@
 """Admin console: metadata, verification, review queues and the audit log. No case content."""
+import os
+
 from django.conf import settings
 from django.contrib import messages
 from django.core.management import call_command
@@ -141,3 +143,52 @@ def reset_demo(request):
     call_command("seed_demo", reset=True)
     messages.success(request, "Demo data was reset. Please sign in again.")
     return redirect("accounts:sign_in")
+
+
+@admin_only
+@require_GET
+def ai_agents(request):
+    from agents.models import AgentJob
+
+    cfg = llm.llm_config()
+    allowed, why = llm.remote_allowed(cfg)
+    jobs = AgentJob.objects.select_related("created_by").order_by("-created_at")[:25]
+    return render(request, "console/ai.html", {
+        "provider": settings.AI_PROVIDER, "cfg": cfg, "allowed": allowed, "why": why,
+        "remote_hosts": settings.AI_REMOTE_HOSTS, "allow_remote": settings.AI_ALLOW_REMOTE,
+        "models": llm.ollama_models() if settings.AI_PROVIDER == "llm" else {"ok": None, "models": []},
+        "jobs": jobs, "per_hour": settings.AI_JOBS_PER_HOUR,
+        "agents": [
+            ("Document reader", "Reads letters; keeps a date or sender only if its exact words are in the letter."),
+            ("Sorter", "Suggests the topic from a fixed list; rules first, model second."),
+            ("Summariser", "Writes a plain-language summary from the facts, without legal labels."),
+            ("Reviewer", "Removes advice, dates or amounts not in the input, links and injected instructions."),
+            ("Intake interviewer", "Asks one question at a time; rules choose the question, the person confirms every answer."),
+            ("Lawyer assistant", "Brief, open questions and a draft message for the lawyer; never sends anything."),
+        ],
+    })
+
+
+@admin_only
+@require_GET
+def security_status(request):
+    from accounts.models import User
+
+    staff = User.objects.filter(role__in=["lawyer", "admin"], is_active=True)
+    cfg = llm.llm_config()
+    allowed, _ = llm.remote_allowed(cfg)
+    checks = [
+        ("Debug mode off", not settings.DEBUG, "DEBUG=false in .env for any shared or public use."),
+        ("Demo sign-in off", not settings.DEMO_MODE, "DEMO_MODE=false before real users."),
+        ("Secret keys from the environment", bool(os.environ.get("SECRET_KEY")) and bool(os.environ.get("FIELD_ENCRYPTION_KEY")),
+         "On your laptop keys are generated in instance/. On a server set SECRET_KEY and FIELD_ENCRYPTION_KEY."),
+        ("HTTPS and secure cookies", not settings.DEBUG and getattr(settings, "SESSION_COOKIE_SECURE", False), "Automatic when DEBUG=false behind HTTPS."),
+        ("AI stays on this computer", settings.AI_PROVIDER != "llm" or cfg.is_local, "Cloud AI is allowed only for listed EU hosts with names removed."),
+        ("Cloud AI guard", (not settings.AI_ALLOW_REMOTE) or bool(settings.AI_REMOTE_HOSTS), "AI_ALLOW_REMOTE is off, or limited to AI_REMOTE_HOSTS."),
+        ("Two-factor for lawyers and admins", staff.filter(totp_enabled=False).count() == 0,
+         f"{staff.filter(totp_enabled=True).count()} of {staff.count()} staff accounts have it on. Required when REQUIRE_2FA_ROLES is set."),
+        ("Audit chain intact", verify_chain()["ok"], "Every write, view and export is chained; tampering breaks the chain."),
+        ("Idle sign-out", settings.IDLE_TIMEOUT_MINUTES <= 60, f"After {settings.IDLE_TIMEOUT_MINUTES} minutes without activity."),
+        ("Sign-in lockout", settings.LOGIN_MAX_ATTEMPTS <= 10, f"{settings.LOGIN_MAX_ATTEMPTS} failed attempts lock for {settings.LOGIN_LOCKOUT_MINUTES} minutes."),
+    ]
+    return render(request, "console/security.html", {"checks": checks, "passed": sum(1 for c in checks if c[1]), "total": len(checks), "allowed_ai": allowed})

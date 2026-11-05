@@ -68,6 +68,7 @@ INSTALLED_APPS = [
     "lawyers",
     "cases",
     "console",
+    "agents",
 ]
 
 MIDDLEWARE = [
@@ -78,6 +79,7 @@ MIDDLEWARE = [
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
+    "core.middleware.IdleTimeoutMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -112,6 +114,8 @@ DATABASES = {
         ssl_require=env_bool("DATABASE_SSL", False),
     )
 }
+if DATABASES["default"]["ENGINE"].endswith("sqlite3"):
+    DATABASES["default"].setdefault("OPTIONS", {})["timeout"] = 20  # background agent jobs write too
 
 AUTH_USER_MODEL = "accounts.User"
 LOGIN_URL = "accounts:sign_in"
@@ -187,12 +191,29 @@ LOGIN_LOCKOUT_MINUTES = int(env("LOGIN_LOCKOUT_MINUTES", "15"))
 CACHES = {"default": {"BACKEND": "django.core.cache.backends.locmem.LocMemCache"}}
 
 # ---------- AI ----------
-# AI_PROVIDER: rules (no AI, default) | llm (OpenAI-compatible API: Ollama on your computer or Mistral)
+# AI_PROVIDER: rules (no AI, default) | llm (OpenAI-compatible API: Ollama on your computer, or an EU cloud service)
 AI_PROVIDER = env("AI_PROVIDER", "rules")
 AI_BASE_URL = (env("AI_BASE_URL", "http://localhost:11434/v1") or "").rstrip("/")
-AI_MODEL = env("AI_MODEL", "qwen2.5:7b")
+# Default model fits a laptop with 8 GB RAM. With 16 GB+ use qwen2.5:7b.
+AI_MODEL = env("AI_MODEL", "qwen2.5:3b")
 AI_API_KEY = env("AI_API_KEY")
-AI_TIMEOUT_SECONDS = int(env("AI_TIMEOUT_SECONDS", "120"))
+AI_TIMEOUT_SECONDS = int(env("AI_TIMEOUT_SECONDS", "240"))
+# Cloud AI is refused unless explicitly allowed, and then only for hosts on this list (EU providers).
+AI_ALLOW_REMOTE = env_bool("AI_ALLOW_REMOTE", False)
+AI_REMOTE_HOSTS = [h.strip().lower() for h in (env("AI_REMOTE_HOSTS", "api.mistral.ai") or "").split(",") if h.strip()]
+# How much of each document goes into one AI request (small models have small context windows).
+AI_DOC_CHARS = int(env("AI_DOC_CHARS", "1800"))
+# Limits per person, to protect a small machine and to stop abuse.
+AI_JOBS_PER_HOUR = int(env("AI_JOBS_PER_HOUR", "20"))
+# Agent jobs run in a background thread; tests set this to run them inline.
+AGENT_JOBS_SYNC = env_bool("AGENT_JOBS_SYNC", False) or "test" in __import__("sys").argv[1:2]
+
+# ---------- Two-factor sign-in ----------
+# Roles that must set up an authenticator app before using the platform (off in demo mode).
+REQUIRE_2FA_ROLES = [r.strip() for r in (env("REQUIRE_2FA_ROLES", "" if DEMO_MODE else "lawyer,admin") or "").split(",") if r.strip()]
+
+# ---------- Sessions: sign out after inactivity ----------
+IDLE_TIMEOUT_MINUTES = int(env("IDLE_TIMEOUT_MINUTES", "30"))
 
 # Public holidays used for deadline shifting (§193 BGB). Only Berlin is implemented for now.
 HOLIDAY_STATE = "BE"

@@ -24,7 +24,9 @@ def _svg(name: str) -> str:
         return ""
     svg = path.read_text()
     svg = re.sub(r"<!--.*?-->", "", svg, flags=re.S).strip()
-    svg = re.sub(r'\s(width|height|class)="[^"]*"', "", svg)
+    # Strip size and class only from the outer <svg> tag; <rect width=…> inside must stay.
+    head_end = svg.index(">") + 1
+    svg = re.sub(r'\s(width|height|class)="[^"]*"', "", svg[:head_end]) + svg[head_end:]
     return svg
 
 

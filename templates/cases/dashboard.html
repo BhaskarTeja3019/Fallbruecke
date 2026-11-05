@@ -9,9 +9,9 @@
   <a class="btn btn-highlight" href="{% url 'cases:new' %}">{% icon 'plus' %} Start a new case</a>
 </div>
 {% if rows %}
-<div class="grid gap-4 md:grid-cols-2">
+<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
   {% for r in rows %}
-  <a href="{% url 'cases:overview' r.case.pk %}" class="card flex flex-col gap-4 p-5 transition-colors hover:border-highlight">
+  <a href="{% url 'cases:overview' r.case.pk %}" class="card flex min-w-0 flex-col gap-4 p-5 transition-colors hover:border-highlight">
     <div class="flex items-start justify-between gap-3">
       <div class="flex min-w-0 flex-col gap-1">
         <h2 class="truncate font-serif text-lg font-semibold">{{ r.case.title }}</h2>
@@ -25,6 +25,10 @@
       <span class="text-sm font-semibold {{ r.next.urgency|urgency_text }}">{{ r.next.days_left|days_left }}</span>
     </div>
     {% endif %}
+    <div class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between text-xs"><span class="font-medium">{% if r.step %}Next: {{ r.step.label|lower }}{% else %}All steps done{% endif %}</span><span class="text-muted-foreground">{{ r.done }} of {{ r.total }}</span></div>
+      <progress class="meter" max="{{ r.total }}" value="{{ r.done }}">{{ r.done }} of {{ r.total }}</progress>
+    </div>
     <div class="text-muted-foreground flex items-center justify-between text-xs">
       <span>{% if r.mandate %}{{ r.mandate.lawyer.user.full_name }} · {{ r.mandate.get_status_display }}{% else %}No lawyer yet{% endif %}</span>
       <span>Updated {{ r.case.updated_at|date:"d M Y" }}</span>

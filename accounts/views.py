@@ -1,4 +1,5 @@
 import hashlib
+import time
 
 from django.conf import settings
 from django.contrib import messages
@@ -84,6 +85,13 @@ def sign_in(request):
                 else:
                     ip_key, acct_key, _ = _keys(request, email)
                     cache.delete(acct_key)
+                    if user.totp_enabled:
+                        # Password was right; the second factor decides. Nothing is signed in yet.
+                        request.session.cycle_key()
+                        request.session["2fa_user"] = user.pk
+                        request.session["2fa_at"] = int(time.time())
+                        request.session["2fa_next"] = _safe_next(request, user)
+                        return redirect("accounts:verify")
                     login(request, user)
                     record("auth.signed_in", user, user)
                     return redirect(_safe_next(request, user))
@@ -122,3 +130,79 @@ def sign_out(request):
         record("auth.signed_out", request.user, request.user)
     logout(request)
     return redirect("core:home")
+
+
+# ---------- Two-factor sign-in ----------
+
+@require_http_methods(["GET", "POST"])
+def verify(request):
+    from . import totp
+
+    user_id, started = request.session.get("2fa_user"), request.session.get("2fa_at", 0)
+    if not user_id or time.time() - started > 300:
+        request.session.pop("2fa_user", None)
+        messages.info(request, "Please sign in again.")
+        return redirect("accounts:sign_in")
+    user = User.objects.filter(pk=user_id, is_active=True).first()
+    if not user:
+        return redirect("accounts:sign_in")
+    if request.method == "POST":
+        if _locked(request, user.email):
+            messages.error(request, f"Too many attempts. Please wait {settings.LOGIN_LOCKOUT_MINUTES} minutes and try again.")
+        else:
+            step = totp.verify(totp.decrypt(user.totp_secret_enc), request.POST.get("code", ""), user.totp_last_step)
+            if step is None:
+                _fail(request, user.email)
+                messages.error(request, "That code is not correct or was already used. Use the current code from your app.")
+            else:
+                user.totp_last_step = step
+                user.save(update_fields=["totp_last_step"])
+                nxt = request.session.pop("2fa_next", user.home_url)
+                request.session.pop("2fa_user", None)
+                login(request, user, backend="django.contrib.auth.backends.ModelBackend")
+                record("auth.signed_in", user, user, second_factor=True)
+                return redirect(nxt)
+    return render(request, "accounts/verify.html", {})
+
+
+@require_http_methods(["GET", "POST"])
+def security(request):
+    from . import totp
+
+    if not request.user.is_authenticated:
+        return redirect("accounts:sign_in")
+    user = request.user
+    action = request.POST.get("action")
+    if request.method == "POST" and action == "start" and not user.totp_enabled:
+        request.session["totp_pending"] = totp.encrypt(totp.new_secret())
+        return redirect("accounts:security")
+    if request.method == "POST" and action == "confirm" and not user.totp_enabled:
+        pending = totp.decrypt(request.session.get("totp_pending", ""))
+        step = totp.verify(pending, request.POST.get("code", ""))
+        if step is None:
+            messages.error(request, "That code did not match. Check the time on your phone and try the current code.")
+        else:
+            user.totp_secret_enc, user.totp_enabled, user.totp_last_step = totp.encrypt(pending), True, step
+            user.save(update_fields=["totp_secret_enc", "totp_enabled", "totp_last_step"])
+            request.session.pop("totp_pending", None)
+            record("auth.2fa_enabled", user, user)
+            messages.success(request, "Two-factor sign-in is on.")
+        return redirect("accounts:security")
+    if request.method == "POST" and action == "disable" and user.totp_enabled:
+        if user.role in settings.REQUIRE_2FA_ROLES:
+            messages.error(request, "Two-factor sign-in is required for your role.")
+        elif totp.verify(totp.decrypt(user.totp_secret_enc), request.POST.get("code", ""), user.totp_last_step) is None:
+            messages.error(request, "Enter a current code from your app to switch it off.")
+        else:
+            user.totp_secret_enc, user.totp_enabled, user.totp_last_step = "", False, -1
+            user.save(update_fields=["totp_secret_enc", "totp_enabled", "totp_last_step"])
+            record("auth.2fa_disabled", user, user)
+            messages.info(request, "Two-factor sign-in is off.")
+        return redirect("accounts:security")
+    ctx = {"enabled": user.totp_enabled, "required": user.role in settings.REQUIRE_2FA_ROLES}
+    pending_enc = request.session.get("totp_pending")
+    if pending_enc and not user.totp_enabled:
+        secret = totp.decrypt(pending_enc)
+        uri = totp.provisioning_uri(secret, user.email)
+        ctx.update(secret=" ".join(secret[i:i + 4] for i in range(0, len(secret), 4)), qr=totp.qr_svg(uri))
+    return render(request, "accounts/security.html", ctx)

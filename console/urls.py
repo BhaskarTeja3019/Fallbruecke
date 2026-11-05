@@ -13,5 +13,7 @@ urlpatterns = [
     path("requests/", views.data_requests, name="requests"),
     path("requests/<int:pk>/complete/", views.complete_request, name="complete_request"),
     path("audit/", views.audit, name="audit"),
+    path("ai/", views.ai_agents, name="ai"),
+    path("security/", views.security_status, name="security"),
     path("reset-demo/", views.reset_demo, name="reset_demo"),
 ]

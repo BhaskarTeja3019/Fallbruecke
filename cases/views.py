@@ -7,9 +7,11 @@ from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from agents import jobs
+from agents.models import AgentJob
 from audit.models import record
 from core.decorators import role_required
-from intelligence.analyse import fact_lines, run_analysis
+from intelligence.analyse import fact_lines
 from intelligence.extract import UploadRejected
 from lawyers.matching import RANKING_FACTORS, match_lawyers
 from lawyers.models import LawyerProfile
@@ -25,6 +27,14 @@ from .forms import (DataRequestForm, DeleteCaseForm, MessageForm, NewCaseForm, S
 from .models import Analysis, Case, Evidence, Mandate
 
 client_only = role_required("client")
+
+
+def _job_ctx(case: Case):
+    """The latest case-preparation run, if it is still working or just finished, for the progress panel."""
+    job = case.agent_jobs.filter(kind=AgentJob.Kind.CASE_PREP).first()
+    if not job or not job.is_active:
+        return None
+    return {"job": job, "poll_url": reverse("agents:case_job", args=[case.pk, job.pk])}
 
 
 def steps_for(case: Case) -> list[dict]:
@@ -56,8 +66,9 @@ def _ctx(case: Case, tab: str, **extra) -> dict:
         "steps": steps_for(case),
         "deadlines": deadlines,
         "mandate": case.open_mandate(),
-        "tabs": [("overview", "Overview"), ("facts", "Story & questions"), ("documents", "Documents"), ("summary", "Summary"),
-                 ("lawyers", "Lawyer"), ("messages", "Messages")],
+        "tabs": [("overview", "Overview"), ("facts", "Story & questions"), ("interview", "Chat interview"), ("documents", "Documents"),
+                 ("summary", "Summary"), ("lawyers", "Lawyer"), ("messages", "Messages")],
+        "job": _job_ctx(case),
         **extra,
     }
 
@@ -72,7 +83,9 @@ def dashboard(request):
     for c in cases:
         dls = c.deadlines()
         legal = [d for d in dls if d.kind == "legal" and d.days_left >= 0]
-        rows.append({"case": c, "next": min(legal, key=lambda d: d.date) if legal else None, "mandate": c.open_mandate()})
+        steps = steps_for(c)
+        rows.append({"case": c, "next": min(legal, key=lambda d: d.date) if legal else None, "mandate": c.open_mandate(),
+                     "done": sum(1 for s in steps if s["done"]), "total": len(steps), "step": next((s for s in steps if s["current"]), None)})
     return render(request, "cases/dashboard.html", {"rows": rows})
 
 
@@ -88,14 +101,11 @@ def new_case(request):
                 services.upload_evidence(case, request.user, d["document"], Evidence.DocType.LETTER, d.get("client_sha256", ""))
             except (UploadRejected, ValueError) as exc:
                 messages.warning(request, f"Your case was saved, but the file was not: {exc}")
-        analysis = run_analysis(case, request.user)
-        if not d["title"] and analysis.top_case_type in CASE_TYPES:
-            case.title = topic_for(analysis.top_case_type)[:120]
-            case.save(update_fields=["title", "updated_at"])
-        if analysis.top_case_type and analysis.confidence >= 0.6:
-            messages.success(request, f"Case saved. It looks like: {topic_for(analysis.top_case_type)}. Please check this and answer a few questions.")
-        else:
-            messages.info(request, "Case saved. Please choose the topic that fits best, then answer a few questions.")
+        try:
+            jobs.start(case, AgentJob.Kind.CASE_PREP, request.user)
+            messages.success(request, "Case saved. The assistant is reading your letter and finding the topic.")
+        except jobs.TooManyJobs as exc:
+            messages.warning(request, f"Case saved. {exc}")
         return redirect("cases:facts", case.pk)
     return render(request, "cases/new.html", {"form": form})
 
@@ -232,11 +242,10 @@ def analyse(request, case_id):
     if case.status in (Case.Status.SHARED, Case.Status.ACTIVE, Case.Status.CLOSED):
         messages.error(request, "This case is already with a lawyer.")
         return redirect("cases:summary", case.pk)
-    analysis = run_analysis(case, request.user)
-    if analysis.provider.startswith("rules (AI unavailable"):
-        messages.warning(request, "The AI service could not be reached, so the built-in rules were used. You can try again later.")
-    else:
-        messages.success(request, "Your case is organised. Please check it and confirm.")
+    try:
+        jobs.start(case, AgentJob.Kind.CASE_PREP, request.user)
+    except jobs.TooManyJobs as exc:
+        messages.error(request, str(exc))
     return redirect("cases:summary", case.pk)
 
 
@@ -276,8 +285,11 @@ def apply_fact(request, case_id):
     if not value:
         raise Http404
     services.apply_document_fact(case, request.user, key, value)
-    run_analysis(case, request.user)
-    messages.success(request, "Taken from the document. The summary was updated.")
+    try:
+        jobs.start(case, AgentJob.Kind.CASE_PREP, request.user)
+        messages.success(request, "Taken from the document. The summary is being updated.")
+    except jobs.TooManyJobs:
+        messages.success(request, "Taken from the document. Click \"Organise again\" later to update the summary.")
     return redirect("cases:summary", case.pk)
 
 

@@ -6,6 +6,7 @@ urlpatterns = [
     path("app/", include("cases.urls")),
     path("lawyer/", include("lawyers.urls")),
     path("console/", include("console.urls")),
+    path("", include("agents.urls")),
 ]
 
 handler404 = "core.views.not_found"

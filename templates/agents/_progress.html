@@ -1,0 +1,24 @@
+{% load ui %}<section class="card flex flex-col gap-3 p-5" id="agent-progress" aria-live="polite"
+  {% if job.is_active %}hx-get="{{ poll_url }}" hx-trigger="every 2s" hx-swap="outerHTML" hx-headers='{"X-Poll": "1"}'{% endif %}>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div class="flex items-center gap-2">
+      {% if job.is_active %}{% icon 'loader-circle' 'size-4 spin text-accent-foreground' %}{% elif job.status == 'done' %}{% icon 'circle-check' 'size-4 text-success' %}{% else %}{% icon 'circle-alert' 'size-4 text-destructive' %}{% endif %}
+      <h2 class="font-semibold">{% if job.is_active %}The assistant is working{% elif job.status == 'done' %}Finished{% else %}Something went wrong{% endif %}</h2>
+    </div>
+    <span class="text-muted-foreground text-xs">{{ job.get_kind_display }} · {{ job.seconds }} s{% if job.provider %} · {{ job.provider }}{% endif %}</span>
+  </div>
+  <ol class="flex flex-col gap-2">
+    {% for s in job.steps %}
+    <li class="flex items-start gap-3 text-sm">
+      <span class="mt-0.5">{% if s.status == 'done' %}{% icon 'circle-check' 'size-4 text-success' %}{% elif s.status == 'running' %}{% icon 'loader-circle' 'size-4 spin text-accent-foreground' %}{% elif s.status == 'failed' %}{% icon 'circle-alert' 'size-4 text-destructive' %}{% else %}<span class="border-border block size-4 rounded-full border-2"></span>{% endif %}</span>
+      <span class="flex min-w-0 flex-col">
+        <span class="{% if s.status == 'waiting' %}text-muted-foreground{% endif %}">{{ s.label }}</span>
+        {% if s.note %}<span class="text-muted-foreground text-xs">{{ s.note }}{% if s.ms %} · {{ s.ms }} ms{% endif %}</span>{% endif %}
+      </span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% if job.is_active %}<p class="help">On a laptop with a local model this can take a minute or two. You can keep reading; the page updates by itself.</p>
+  {% elif job.status == 'done' %}<a class="btn btn-primary btn-sm w-fit" href="{{ done_url }}">See the result {% icon 'arrow-right' %}</a>
+  {% else %}<p class="text-sm">The built-in rules still work. Try again, or check the AI settings with an admin. <span class="text-muted-foreground text-xs">({{ job.error|truncatechars:120 }})</span></p>{% endif %}
+</section>

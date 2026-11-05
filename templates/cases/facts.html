@@ -24,6 +24,12 @@
 </section>
 {% endif %}
 
+{% if case.case_type and not locked %}
+<div class="bg-accent/60 flex flex-wrap items-center justify-between gap-3 rounded-xl p-4 text-sm">
+  <span class="flex items-center gap-2">{% icon 'message-square' 'size-4' %} Prefer to answer in your own words? The assistant asks one question at a time.</span>
+  <a class="btn btn-outline btn-sm" href="{% url 'agents:interview' case.pk %}">Answer by chat</a>
+</div>
+{% endif %}
 <div class="grid gap-6 lg:grid-cols-2">
   <form method="post" class="card flex flex-col gap-4 p-5" novalidate>
     {% csrf_token %}<input type="hidden" name="form" value="story">

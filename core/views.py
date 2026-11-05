@@ -26,9 +26,9 @@ AREA_CARDS = [
 
 WORKFLOW = [
     ("you", "Tell us what happened", "Write it in your own words and upload the letter you received. Save at any time and come back later."),
-    ("platform", "We read your documents", "Dates, sender and amounts are read from your letter. Nothing is sent to an AI with your name in it."),
+    ("platform", "We read your documents", "A reader agent finds dates, sender and amounts in your letter, and keeps them only if the exact words are in it."),
     ("platform", "Your case is sorted", "Your story and documents are matched to one of 66 case types. If it is unclear, you are asked a short question."),
-    ("you", "Answer a few questions", "Each case type has its own short list of questions, for example your employer's size or your move-out date."),
+    ("you", "Answer a few questions", "Chat with the intake assistant in your own words, or use a short form. You confirm every answer before it is saved."),
     ("platform", "Facts are cross-checked", "Your answers, your documents and the legal rules are compared. Any conflict is shown to you to resolve."),
     ("platform", "Deadlines are set", "Legal deadlines are calculated with fixed rules, moved off weekends and holidays, and shown from day one."),
     ("you", "Confirm what we understood", "You check the summary and confirm it. Nothing goes to a lawyer before this."),
@@ -40,7 +40,7 @@ WORKFLOW = [
 POLICY_BY_STAGE = [
     ("Signing up and describing your case", "Your answers and story are encrypted with a key unique to your case.",
      "GDPR Art. 6: used only to prepare your case. Sensitive details (pregnancy, disability) only with your explicit consent under Art. 9."),
-    ("AI organising your case", "Names, emails, phone numbers, IBANs and addresses are replaced by placeholders before any text reaches the AI. You can run it fully on your own computer.",
+    ("AI organising your case", "The AI runs on our own machine by default, so your text does not go to an AI company. If an EU cloud model is switched on, names, emails, phone numbers, IBANs and addresses are removed first. A reviewer agent checks every AI sentence.",
      "Legal Services Act (RDG): the AI organises facts and never gives legal advice. EU AI Act Art. 50: AI-generated content is labelled."),
     ("Storing evidence", "Files are checked, encrypted, fingerprinted (SHA-256) and chained in a ledger. Every access is logged.",
      "Integrity you can prove. Qualified time stamps under the EU eIDAS Regulation are planned."),
@@ -60,6 +60,7 @@ FAQ = [
     ("How is my lawyer chosen?", "You choose. We show 3 to 5 verified lawyers who handle your type of case, speak your language and have time, ranked by a published formula. Lawyers cannot pay for a better place."),
     ("Who can see my information?", "Only you, until you choose a lawyer and agree to share. Platform staff see technical data and the audit log, not your case content."),
     ("What does it cost?", "Using AI Advocate is free for the public. Your lawyer's fees are agreed between you and your lawyer. Legal expenses insurance or state legal aid (Beratungshilfe, Prozesskostenhilfe) may cover them."),
+    ("Does my story go to an AI company?", "Not by default. The AI assistants run locally on the platform's own machine. A cloud model is used only if switched on, only from an EU provider, and only after names and contact details are removed."),
     ("What if a deadline is very close?", "Urgent deadlines are shown prominently, and only lawyers who reply within 24 hours are shown. Your lawyer confirms every deadline."),
 ]
 

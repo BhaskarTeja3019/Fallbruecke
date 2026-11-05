@@ -38,6 +38,9 @@ class User(AbstractUser):
     role = models.CharField(max_length=10, choices=Role.choices, default=Role.CLIENT)
     preferred_language = models.CharField(max_length=5, default="en")
     is_demo = models.BooleanField(default=False)
+    totp_secret_enc = models.TextField(blank=True)
+    totp_enabled = models.BooleanField(default=False)
+    totp_last_step = models.BigIntegerField(default=-1)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["full_name"]

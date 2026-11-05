@@ -95,7 +95,18 @@ def case_file(request, case_id):
         "form": MessageForm(),
         "type_choices": case_type_choices(),
         "poll_url": reverse("lawyers:messages_partial", args=[case.pk]),
+        **_brief_ctx(case, request.user),
     })
+
+
+def _brief_ctx(case, user) -> dict:
+    from agents.models import AgentJob
+
+    job = case.agent_jobs.filter(kind=AgentJob.Kind.LAWYER_BRIEF, created_by=user).first()
+    if not job:
+        return {"brief_job": None}
+    return {"brief_job": job, "brief": job.result if job.status == AgentJob.Status.DONE else None,
+            "brief_poll": reverse("agents:brief_job", args=[case.pk, job.pk])}
 
 
 def _preview(request, case, mandate):

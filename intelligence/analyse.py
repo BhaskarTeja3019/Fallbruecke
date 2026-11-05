@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import json
 import logging
+import re
 
 from django.db import transaction
 from django.utils import timezone
@@ -29,6 +30,7 @@ from .crosscheck import crosscheck, merge_document_facts, summary_counts
 from .guardrails import filter_advice, filter_list, pseudonymise, reidentify
 
 log = logging.getLogger("aiadvocate")
+URL_RE = re.compile(r"https?://\S+|www\.\S+", re.IGNORECASE)
 PROMPT_VERSION = "analyse@1.0"
 
 QUESTIONS_FOR_LAWYER = {
@@ -151,11 +153,17 @@ SCHEMA_HINT = """JSON keys:
 At most 6 items per list."""
 
 
-def build_messages(case, facts: dict, docs: list[dict], names: list[str], provision_refs: list[dict]) -> tuple[list[dict], dict]:
-    case_types = "\n".join(f"{c.id}: {c.label} ({AREAS[c.area].name})" for c in CASE_TYPES.values())
+def build_messages(case, facts: dict, docs: list[dict], names: list[str], provision_refs: list[dict],
+                   type_ids: list[str] | None = None) -> tuple[list[dict], dict]:
+    from django.conf import settings
+
+    # Small local models have small context windows: offer only the likely case types.
+    ids = type_ids or list(CASE_TYPES)
+    case_types = "\n".join(f"{c.id}: {c.label} ({AREAS[c.area].name})" for c in CASE_TYPES.values() if c.id in ids)
+    doc_chars = settings.AI_DOC_CHARS
     answers = {label: value for label, value in fact_lines(case.case_type, facts)}
     doc_block = "\n\n".join(
-        f"[{i + 1}] {d['name']} (type: {d['doc_type']})\n<<<\n{(d.get('text') or '(no readable text)')[:2500]}\n>>>" for i, d in enumerate(docs[:3])
+        f"[{i + 1}] {d['name']} (type: {d['doc_type']})\n<<<\n{(d.get('text') or '(no readable text)')[:doc_chars]}\n>>>" for i, d in enumerate(docs[:2])
     ) or "(none uploaded)"
     raw = (
         f"ANSWERS (JSON):\n<<<\n{json.dumps(answers, ensure_ascii=False, indent=1)}\n>>>\n\n"
@@ -171,11 +179,12 @@ def build_messages(case, facts: dict, docs: list[dict], names: list[str], provis
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": user}], mapping
 
 
-def _llm_run(case, facts, docs, names) -> dict:
+def _llm_run(case, facts, docs, names, rule_ids: list[str] | None = None) -> dict:
     supported_types = [c.id for c in CASE_TYPES.values() if AREAS[c.area].supported]
-    wanted = list({*(supported_types), *( [case.case_type] if case.case_type else [])})
-    provisions = [{"ref": p.ref, "title": p.title} for p in provisions_for(wanted)]
-    messages, mapping = build_messages(case, facts, docs, names, provisions)
+    wanted = list(dict.fromkeys([*(rule_ids or []), *([case.case_type] if case.case_type else []), *supported_types]))
+    likely = [*(rule_ids or [])[:5], *([case.case_type] if case.case_type else [])]
+    provisions = [{"ref": p.ref, "title": p.title} for p in provisions_for(likely or wanted)][:20]
+    messages, mapping = build_messages(case, facts, docs, names, provisions, wanted)
     cfg = llm.llm_config()
     content = llm.chat_completion(cfg, messages, json_mode=True)
     out = llm.validate_output(llm.extract_json(content), set(CASE_TYPES))
@@ -185,10 +194,28 @@ def _llm_run(case, facts, docs, names) -> dict:
     return out
 
 
-def run_analysis(case, actor) -> "object":
+def run_analysis(case, actor, step=None) -> "object":
+    from agents.reader import read_evidence
+    from agents.reviewer import Reviewer
     from cases.models import Analysis
 
+    step = step or (lambda *a, **k: None)
     facts = case.facts
+    evidence = list(case.evidence.all())
+
+    # 1. Document reader agent
+    step("read", "running")
+    read_notes = []
+    names_for_reader = [case.owner.full_name, facts.get("other_party", "")]
+    for e in evidence:
+        try:
+            changed, note = read_evidence(e, names_for_reader)
+            if changed:
+                read_notes.append(note)
+        except llm.LlmError as exc:
+            read_notes.append(f"AI reading skipped ({exc})"[:120])
+            break
+    step("read", "done", f"{len(evidence)} document(s)" + (f"; {read_notes[0]}" if read_notes else ""))
     evidence = list(case.evidence.all())
     docs = []
     for e in evidence:
@@ -197,16 +224,21 @@ def run_analysis(case, actor) -> "object":
     doc_facts = merge_document_facts(docs)
     documents_text = "\n".join(d.get("text") or "" for d in docs)
 
+    # 2. Sorter (rules first; the model may refine it in the next step)
+    step("sort", "running")
     candidates = rule_candidates(case.story, documents_text)
+    step("sort", "done", f"{len(candidates)} likely topic(s)")
     names = [case.owner.full_name, facts.get("other_party", ""), doc_facts.get("sender", "")]
     base = _rules_summary(case, case.case_type or (candidates[0]["case_type"] if candidates else None), facts, docs, doc_facts)
     provider = "rules"
     blocked: list[str] = []
     ai_doc_facts = {}
 
+    # 3. Summariser agent
+    step("write", "running")
     if llm.llm_enabled():
         try:
-            ai = _llm_run(case, facts, docs, names)
+            ai = _llm_run(case, facts, docs, names, [c["case_type"] for c in candidates])
             mapping = ai.pop("_mapping")
             allowed = ai.pop("_allowed_refs")
             provider = f"ai · {ai.pop('_model')}"
@@ -247,6 +279,7 @@ def run_analysis(case, actor) -> "object":
         except llm.LlmError as exc:
             provider = f"rules (AI unavailable: {exc})"[:120]
             log.warning("AI analysis failed for case %s: %s", case.pk, exc)
+    step("write", "done", provider)
 
     # AI-read document facts only fill gaps; rule extraction wins.
     for key, value in ai_doc_facts.items():
@@ -254,9 +287,30 @@ def run_analysis(case, actor) -> "object":
             doc_facts[key] = value
             doc_facts[f"{key}__source"] = "AI reading of the documents"
 
+    # 4. Cross-check (rules)
+    step("check", "running")
     chosen = case.case_type if case.case_type_confirmed else (candidates[0]["case_type"] if candidates else case.case_type)
     rows = crosscheck(chosen, facts, doc_facts)
     counts = summary_counts(rows)
+    step("check", "done", f"{counts.get('conflict', 0)} conflict(s), {counts.get('missing', 0)} missing")
+
+    # 5. Reviewer agent: nothing reaches the person unchecked
+    step("review", "running")
+    source = "\n".join([case.story or "", documents_text, json.dumps(facts, ensure_ascii=False, default=str),
+                         json.dumps({k: v for k, v in doc_facts.items() if isinstance(v, str)}, ensure_ascii=False)])
+    reviewer = Reviewer(source)
+    base["summary"] = reviewer.text(base["summary"]) or "The summary could not be checked. Please read your answers and documents directly."
+    for key in ("missing_documents", "facts_to_clarify", "flags"):
+        base[key] = reviewer.items(base.get(key, []))
+    base["timeline"] = [t for t in base.get("timeline", []) if reviewer.date_ok(t.get("date", "unknown")) and reviewer.items([t["event"]])]
+    for c in candidates:
+        c["evidence"] = [e for e in c.get("evidence", []) if not URL_RE.search(e)]
+    review = reviewer.review.as_dict()
+    # Keep removed sentences for the admin queue without names.
+    for k in ("advice", "unsupported", "other"):
+        review[k] = [pseudonymise(s, names)[0] for s in review[k]]
+    blocked += review["advice"] + review["unsupported"] + review["other"]
+    step("review", "done", f"{reviewer.review.total} sentence(s) removed" if reviewer.review.total else "nothing removed")
     top = candidates[0] if candidates else {"case_type": chosen or "", "confidence": 0}
 
     result = {
@@ -268,6 +322,7 @@ def run_analysis(case, actor) -> "object":
         "crosscheck": rows,
         "counts": counts,
         "blocked": blocked,
+        "review": review,
         **base,
     }
 
@@ -286,6 +341,10 @@ def run_analysis(case, actor) -> "object":
         analysis.save()
         if not case.case_type_confirmed and chosen and chosen != case.case_type:
             case.case_type = chosen
+        if case.title in ("", "My case") and chosen:
+            from legal.topics import topic_for
+
+            case.title = topic_for(chosen)[:120]
         case.updated_at = timezone.now()
         case.save()
         record("analysis.created", actor, analysis, case, provider=provider, confidence=analysis.confidence,

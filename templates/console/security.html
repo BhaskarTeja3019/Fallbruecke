@@ -1,0 +1,23 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Security status{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Security status</h1>
+    <p class="text-muted-foreground">A live checklist of this installation. On a laptop demo some items are expected to be open.</p></div>
+  <span class="chip bg-muted text-sm">{{ passed }} of {{ total }} in place</span>
+</div>
+<section class="card overflow-hidden">
+  <ul class="divide-y">
+    {% for name, ok, note in checks %}
+    <li class="flex items-start gap-3 px-5 py-3.5">
+      {% if ok %}{% icon 'circle-check' 'size-5 text-success mt-0.5' %}{% else %}{% icon 'triangle-alert' 'size-5 text-warning mt-0.5' %}{% endif %}
+      <div class="flex flex-col"><span class="font-medium">{{ name }}</span><span class="text-muted-foreground text-sm">{{ note }}</span></div>
+    </li>
+    {% endfor %}
+  </ul>
+</section>
+<section class="card flex flex-col gap-2 p-5 text-sm">
+  <h2 class="font-semibold">Always on</h2>
+  <p class="text-muted-foreground">Per-case encryption of stories, answers, files and messages · Argon2 password hashing · CSRF protection · strict Content-Security-Policy · upload type checks · hash-chained evidence ledger · admins cannot open case content · names removed before any AI request · reviewer agent on all AI text.</p>
+</section>
+{% endblock %}

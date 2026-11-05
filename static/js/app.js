@@ -76,3 +76,12 @@
   }
   if (document.readyState !== "loading") hide(); else document.addEventListener("DOMContentLoaded", hide);
 })();
+
+// Copy a draft into an editable box (lawyer brief -> message)
+document.addEventListener("click", function (e) {
+  var b = e.target.closest("[data-fill-from]");
+  if (!b) return;
+  var from = document.querySelector(b.getAttribute("data-fill-from"));
+  var into = document.querySelector(b.getAttribute("data-fill-into"));
+  if (from && into) { into.value = from.value; into.focus(); into.scrollIntoView({ block: "center", behavior: "smooth" }); }
+});

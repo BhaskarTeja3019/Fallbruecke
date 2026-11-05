@@ -38,6 +38,43 @@
 
 <div class="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
   <div class="flex flex-col gap-6">
+    <section id="brief" class="card flex scroll-mt-6 flex-col gap-4 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-col">
+          <h2 class="flex items-center gap-2 font-serif text-lg font-semibold">{% icon 'sparkles' 'size-4 text-accent-foreground' %} Assistant brief</h2>
+          <span class="text-muted-foreground text-xs">AI draft for you. Dates and amounts are checked against the file.</span>
+        </div>
+        <form method="post" action="{% url 'agents:brief' case.pk %}" hx-post="{% url 'agents:brief' case.pk %}" hx-target="#brief-body" hx-swap="innerHTML">{% csrf_token %}
+          <button class="btn btn-outline btn-sm" type="submit">{% icon 'refresh-cw' %} {% if brief_job %}Prepare again{% else %}Prepare brief{% endif %}</button>
+        </form>
+      </div>
+      <div id="brief-body">
+        {% if brief_job and brief_job.is_active %}
+          {% include "agents/_progress.html" with job=brief_job poll_url=brief_poll %}
+        {% elif brief %}
+          <div class="flex flex-col gap-4 text-sm">
+            <p class="leading-relaxed">{{ brief.brief }}</p>
+            <div class="grid gap-4 sm:grid-cols-2">
+              {% if brief.open_questions %}<div><h3 class="mb-1 font-semibold">Open questions</h3><ul class="list-disc pl-5">{% for q in brief.open_questions %}<li>{{ q }}</li>{% endfor %}</ul></div>{% endif %}
+              {% if brief.documents_to_request %}<div><h3 class="mb-1 font-semibold">Documents to request</h3><ul class="list-disc pl-5">{% for q in brief.documents_to_request %}<li>{{ q }}</li>{% endfor %}</ul></div>{% endif %}
+            </div>
+            {% if brief.citations %}<div class="flex flex-wrap gap-1.5">{% for c in brief.citations %}<span class="chip bg-muted">{{ c.ref }} · {{ c.title }}</span>{% endfor %}</div>{% endif %}
+            <div class="flex flex-col gap-2">
+              <label class="font-semibold" for="draft-message">Draft first message to the client</label>
+              <textarea id="draft-message" rows="8" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" readonly>{{ brief.draft_message }}</textarea>
+              {% if show_messages and mandate.status == 'accepted' %}
+              <button type="button" class="btn btn-outline btn-sm w-fit" data-fill-from="#draft-message" data-fill-into="#id_body">{% icon 'message-square' %} Put into the message box to edit</button>
+              {% else %}<p class="help">Accept the mandate to message the client.</p>{% endif %}
+            </div>
+            <p class="help">{{ brief_job.provider }} · {{ brief_job.finished_at|date:"d M Y, H:i" }}{% if brief.review.removed %} · {{ brief.review.removed }} unchecked item(s) removed{% endif %}</p>
+          </div>
+        {% elif brief_job and brief_job.status == 'failed' %}
+          <p class="text-sm">The brief could not be prepared. Try again. <span class="text-muted-foreground text-xs">({{ brief_job.error|truncatechars:100 }})</span></p>
+        {% else %}
+          <p class="text-muted-foreground text-sm">Get a short brief, open questions and a draft first message. Nothing is sent without you.</p>
+        {% endif %}
+      </div>
+    </section>
     <section class="flex flex-col gap-3">
       <h2 class="font-serif text-xl font-semibold">Deadlines</h2>
       {% include "partials/deadline_cards.html" with empty="No deadline could be calculated from the client's dates." for_lawyer=True %}
