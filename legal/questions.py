@@ -39,13 +39,12 @@ EMPLOYMENT = [
       ("employment.dismissal", "employment.warning", "employment.termination_agreement", "employment.fixed_term", "employment.severance")),
     Q("received_date", "When did you receive the letter?", "date",
       ("employment.dismissal", "employment.warning", "employment.termination_agreement", "employment.fixed_term", "employment.severance", "employment.discrimination"),
-      help="The 3-week deadline for dismissals starts on this day."),
+      help="The day the letter reached you, not the date written on it."),
     Q("delivery", "How did you receive it?", "choice",
       ("employment.dismissal", "employment.warning", "employment.severance"),
       (("in_person", "Handed over in person"), ("post", "By post"), ("email", "By email or messenger"), ("other", "Other"))),
     Q("signed_by_hand", "Is the letter signed by hand?", "choice",
-      ("employment.dismissal", "employment.severance"), tuple(YES_NO_UNSURE),
-      help="A dismissal must be in writing with a handwritten signature (§623 BGB)."),
+      ("employment.dismissal", "employment.severance"), tuple(YES_NO_UNSURE)),
     Q("employment_end_date", "Last working day stated in the letter or contract", "date",
       ("employment.dismissal", "employment.termination_agreement", "employment.fixed_term", "employment.severance")),
     Q("company_size", "How many people work for the employer?", "choice",
@@ -65,8 +64,7 @@ EMPLOYMENT = [
     Q("amount_owed", "What is owed and since when? (e.g. 'October salary', '40 overtime hours')", "text",
       ("employment.wages",)),
     Q("wage_due_date", "When was the payment due?", "date", ("employment.wages",)),
-    Q("incident_date", "When did you learn about the discrimination?", "date", ("employment.discrimination",),
-      help="Claims under the AGG must be made in writing within 2 months."),
+    Q("incident_date", "When did you first learn about what happened?", "date", ("employment.discrimination",)),
 ]
 
 TENANCY = [
@@ -78,7 +76,7 @@ TENANCY = [
       ("tenancy.notice", "tenancy.rent_increase", "tenancy.service_charges")),
     Q("received_date", "When did you receive the letter?", "date",
       ("tenancy.notice", "tenancy.rent_increase", "tenancy.service_charges"),
-      help="For a rent increase, your time to answer depends on this date."),
+      help="The day the letter reached you, not the date written on it."),
     Q("tenancy_end_date", "Date you are asked to move out", "date", ("tenancy.notice",)),
     Q("notice_reason", "Reason given by the landlord", "choice", ("tenancy.notice",),
       (("own_use", "Own use (Eigenbedarf)"), ("arrears", "Rent arrears"), ("behaviour", "Behaviour / disturbance"),
@@ -91,8 +89,7 @@ TENANCY = [
     Q("moved_out_date", "When did you move out?", "date", ("tenancy.deposit",)),
     Q("defect_description", "Describe the defect", "longtext", ("tenancy.defects",)),
     Q("defect_reported_date", "When did you report it to the landlord?", "date", ("tenancy.defects",)),
-    Q("meeting_date", "Date of the owners' meeting", "date", ("tenancy.condo",),
-      help="Challenging a resolution: within 1 month of the meeting (§45 WEG)."),
+    Q("meeting_date", "Date of the owners' meeting", "date", ("tenancy.condo",)),
 ]
 
 FAMILY = [
@@ -104,7 +101,7 @@ FAMILY = [
     Q("children_live_with", "Who do the children live with?", "choice", ("family.custody", "family.support"),
       (("me", "With me"), ("other", "With the other parent"), ("shared", "Shared"), ("other_person", "Someone else"))),
     Q("support_requested_date", "Have you asked the other side in writing for support? Date", "date",
-      ("family.support",), help="Support can usually only be claimed back to the date you asked for it in writing."),
+      ("family.support",), help="Leave empty if you have not asked in writing yet."),
     Q("divorce_final_date", "Date the divorce became final (if divorced)", "date", ("family.assets",)),
     Q("court_decision_received", "Have you received a family court decision? Date received", "date",
       ("family.custody", "family.support", "family.assets", "family.divorce"), help="Leave empty if not."),

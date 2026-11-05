@@ -142,6 +142,7 @@ class Command(BaseCommand):
         services.confirm_analysis(c3, aylin, a3, "family.support")
         c3.refresh_from_db()
         m3 = self._request(c3, aylin, profiles["yilmaz"])
+        services.clear_conflict(m3, profiles["yilmaz"].user)
         services.decide_mandate(m3, profiles["yilmaz"].user, True, "family.support")
         c3.refresh_from_db()
         services.send_message(c3, profiles["yilmaz"].user, "Thank you, Ms Kaya. I have read your file. Please send me your last three payslips and, if you have it, your husband's salary information. We should send him a written request for support this week.")

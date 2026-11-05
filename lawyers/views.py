@@ -78,6 +78,8 @@ def inbox(request):
 @require_GET
 def case_file(request, case_id):
     case, mandate = lawyer_case(request.user, case_id)
+    if mandate.in_preview:
+        return _preview(request, case, mandate)
     analysis = case.analyses.filter(status=Analysis.Status.CONFIRMED).first() or case.latest_analysis()
     result = analysis.result if analysis else {}
     result.pop("blocked", None)
@@ -96,6 +98,32 @@ def case_file(request, case_id):
     })
 
 
+def _preview(request, case, mandate):
+    """Conflict check first (§43a(4) BRAO): only who and what, before any case content."""
+    from legal.deadlines import next_legal_deadline
+
+    facts = case.facts
+    return render(request, "lawyers/preview.html", {
+        "case": case, "mandate": mandate,
+        "other_party": facts.get("other_party") or "Not given",
+        "deadline": next_legal_deadline(case.deadlines()),
+    })
+
+
+@lawyer_only
+@require_POST
+def clear_conflict(request, case_id):
+    case, mandate = lawyer_case(request.user, case_id, log_view=False)
+    if not mandate.in_preview:
+        raise Http404
+    if request.POST.get("no_conflict") != "yes":
+        messages.error(request, "Please confirm that you checked for conflicts of interest.")
+        return redirect("lawyers:case", case.pk)
+    services.clear_conflict(mandate, request.user)
+    messages.success(request, "No conflict confirmed. The full case file is now open.")
+    return redirect("lawyers:case", case.pk)
+
+
 @lawyer_only
 @require_POST
 def decide(request, case_id):
@@ -107,8 +135,8 @@ def decide(request, case_id):
         if ct not in CASE_TYPES:
             messages.error(request, "Choose a valid case type.")
             return redirect("lawyers:case", case.pk)
-        if request.POST.get("conflict_check") != "yes":
-            messages.error(request, "Please confirm that you checked for conflicts of interest (§43a(4) BRAO).")
+        if mandate.in_preview:
+            messages.error(request, "Please complete the conflict check first.")
             return redirect("lawyers:case", case.pk)
         services.decide_mandate(mandate, request.user, True, ct)
         messages.success(request, "Mandate accepted. The client has been informed.")

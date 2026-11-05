@@ -226,6 +226,12 @@ def decide_mandate(mandate: Mandate, actor, accept: bool, case_type: str = "", r
         record("mandate.accepted" if accept else "mandate.declined", actor, mandate, case)
 
 
+def clear_conflict(mandate: Mandate, actor) -> None:
+    mandate.conflict_checked_at = timezone.now()
+    mandate.save(update_fields=["conflict_checked_at"])
+    record("mandate.conflict_check_passed", actor, mandate, mandate.case)
+
+
 def close_mandate(mandate: Mandate, actor) -> None:
     with transaction.atomic():
         mandate.status = Mandate.Status.CLOSED

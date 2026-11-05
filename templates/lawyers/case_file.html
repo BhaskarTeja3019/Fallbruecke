@@ -21,7 +21,7 @@
       <select id="ct" name="case_type" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm">
         {% for group, items in type_choices %}<optgroup label="{{ group }}">{% for id, label in items %}<option value="{{ id }}" {% if id == case.case_type %}selected{% endif %}>{{ label }}</option>{% endfor %}</optgroup>{% endfor %}
       </select>
-      <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="conflict_check" value="yes" class="mt-0.5 size-4" required> <span>I checked for conflicts of interest (§43a(4) BRAO).</span></label>
+      <p class="text-muted-foreground text-xs">Conflict check confirmed {{ mandate.conflict_checked_at|date:"d M Y, H:i" }}.</p>
       <button class="btn btn-highlight w-fit" type="submit">{% icon 'check' %} Accept mandate</button>
     </form>
     <form method="post" action="{% url 'lawyers:decide' case.pk %}" class="flex flex-col gap-3 rounded-xl border p-4">{% csrf_token %}
@@ -40,7 +40,7 @@
   <div class="flex flex-col gap-6">
     <section class="flex flex-col gap-3">
       <h2 class="font-serif text-xl font-semibold">Deadlines</h2>
-      {% include "partials/deadline_cards.html" with empty="No deadline could be calculated from the client's dates." %}
+      {% include "partials/deadline_cards.html" with empty="No deadline could be calculated from the client's dates." for_lawyer=True %}
     </section>
     <section class="card flex flex-col gap-3 p-5">
       <div class="flex flex-wrap items-center justify-between gap-2">

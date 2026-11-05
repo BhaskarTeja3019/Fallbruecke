@@ -82,6 +82,19 @@ class Case(models.Model):
         return ct.label if ct else "Not classified yet"
 
     @property
+    def topic(self):
+        """Plain-language description shown to the person (the legal type is for the lawyer)."""
+        from legal.topics import topic_for
+
+        return topic_for(self.case_type)
+
+    @property
+    def area_topic(self):
+        from legal.topics import area_topic_for
+
+        return area_topic_for(self.case_type)
+
+    @property
     def area(self):
         return area_of(self.case_type)
 
@@ -222,6 +235,7 @@ class Mandate(models.Model):
     match_score = models.PositiveSmallIntegerField(default=0)
     match_reasons = models.JSONField(default=list)
     lawyer_case_type = models.CharField(max_length=60, blank=True)
+    conflict_checked_at = models.DateTimeField(null=True, blank=True, help_text="Lawyer confirmed no conflict of interest after the preview")
     decline_reason = models.CharField(max_length=200, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
     decided_at = models.DateTimeField(null=True, blank=True)
@@ -234,8 +248,13 @@ class Mandate(models.Model):
     def is_open(self):
         return self.status in (self.Status.REQUESTED, self.Status.ACCEPTED)
 
+    @property
+    def in_preview(self) -> bool:
+        """A new request the lawyer has not yet cleared for conflicts: only a short preview is visible."""
+        return self.status == self.Status.REQUESTED and self.conflict_checked_at is None
+
     def allows(self, scope: str) -> bool:
-        return self.is_open and scope in (self.scope or [])
+        return self.is_open and not self.in_preview and scope in (self.scope or [])
 
 
 class Message(models.Model):

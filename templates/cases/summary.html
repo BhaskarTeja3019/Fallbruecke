@@ -20,15 +20,15 @@
 </div>
 
 <section class="card flex flex-col gap-4 p-5">
-  <h2 class="font-serif text-lg font-semibold">1. Type of case</h2>
+  <h2 class="font-serif text-lg font-semibold">1. What this is about</h2>
   <div class="grid gap-3 sm:grid-cols-2">
     {% for c in result.candidates %}
     <div class="flex flex-col gap-2 rounded-xl border p-4 {% if c.case_type == result.chosen_case_type %}border-highlight{% endif %}">
-      <div class="flex items-center justify-between gap-2"><span class="font-medium">{{ c.case_type|case_type_label }}</span><span class="text-muted-foreground text-xs">{{ c.confidence|percent }} · {{ c.source }}</span></div>
+      <div class="flex items-center justify-between gap-2"><span class="font-medium">{{ c.case_type|topic_label }}</span><span class="text-muted-foreground text-xs">{{ c.confidence|percent }} · {{ c.source }}</span></div>
       <progress class="meter" max="1" value="{{ c.confidence }}"></progress>
       {% for e in c.evidence %}<p class="text-muted-foreground text-xs italic">“{{ e }}”</p>{% endfor %}
     </div>
-    {% empty %}<p class="text-muted-foreground text-sm">No clear match. Choose the type in Story & questions.</p>{% endfor %}
+    {% empty %}<p class="text-muted-foreground text-sm">No clear match. Choose a topic in Story & questions.</p>{% endfor %}
   </div>
 </section>
 
@@ -75,10 +75,6 @@
       {% for t in result.timeline %}<li><span class="text-muted-foreground font-mono text-xs">{% if t.date == 'unknown' %}date unknown{% else %}{{ t.date|nice_date }}{% endif %}</span><br>{{ t.event }} <span class="text-muted-foreground text-xs">({{ t.source }})</span></li>{% endfor %}
     </ol>
     {% endif %}
-    {% if result.citations %}
-    <h3 class="mt-2 text-sm font-semibold">Provisions the lawyer may want to look at</h3>
-    <div class="flex flex-wrap gap-1.5">{% for c in result.citations %}<span class="chip bg-muted">{{ c.ref }} · {{ c.title }}</span>{% endfor %}</div>
-    {% endif %}
   </section>
   <section class="flex flex-col gap-4">
     {% if result.facts_to_clarify %}<div class="card p-5"><h3 class="mb-2 text-sm font-semibold">Still open</h3><ul class="list-disc pl-5 text-sm">{% for x in result.facts_to_clarify %}<li>{{ x }}</li>{% endfor %}</ul></div>{% endif %}
@@ -98,11 +94,11 @@
   {% csrf_token %}<input type="hidden" name="analysis" value="{{ analysis.pk }}">
   <h2 class="font-serif text-lg font-semibold">5. Confirm what we understood</h2>
   <div class="flex flex-col gap-1.5">
-    <label class="label" for="ct">This case is about</label>
+    <label class="label" for="ct">This is about</label>
     <select id="ct" name="case_type" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm sm:w-96">
-      {% for id, label, area in type_choices %}<option value="{{ id }}" {% if id == result.chosen_case_type %}selected{% endif %}>{{ area }}: {{ label }}</option>{% endfor %}
+      {% for id, label, area in type_choices %}<option value="{{ id }}" {% if id == result.chosen_case_type %}selected{% endif %}>{{ label }}</option>{% endfor %}
     </select>
-    <p class="help">Not listed? Change the type in Story & questions.</p>
+    <p class="help">Not listed? Change the topic in Story & questions. Your lawyer will confirm the legal details.</p>
   </div>
   {% if result.counts.conflict %}
   <label class="bg-danger-soft flex items-start gap-2.5 rounded-lg p-3 text-sm"><input type="checkbox" name="ack_conflicts" value="yes" class="mt-0.5 size-4">

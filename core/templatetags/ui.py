@@ -64,6 +64,13 @@ def case_type_label(value):
 
 
 @register.filter
+def topic_label(value):
+    from legal.topics import topic_for
+
+    return topic_for(value)
+
+
+@register.filter
 def area_label(value):
     a = AREAS.get(value or "")
     return a.name if a else value

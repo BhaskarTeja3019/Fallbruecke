@@ -37,11 +37,13 @@ def lawyer_case(user, case_id, log_view: bool = True) -> tuple[Case, Mandate]:
     if not mandate:
         raise Http404
     if log_view:
-        record("case.viewed", user, mandate.case, mandate.case)
+        record("case.preview_viewed" if mandate.in_preview else "case.viewed", user, mandate.case, mandate.case)
     return mandate.case, mandate
 
 
 def lawyer_scope(mandate: Mandate, scope: str) -> bool:
+    if mandate.in_preview:
+        return False
     if mandate.status == Mandate.Status.CLOSED:
         return scope in (mandate.scope or [])
     return mandate.allows(scope)

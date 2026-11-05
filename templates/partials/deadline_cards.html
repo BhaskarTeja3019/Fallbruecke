@@ -1,4 +1,8 @@
-{% load ui %}{% if deadlines %}
+{% load ui %}{% if deadlines %}{% if not for_lawyer %}
+<div class="bg-warning-soft border-warning/40 mb-3 flex gap-3 rounded-xl border p-3 text-sm" role="note">
+  {% icon 'triangle-alert' 'size-4 mt-0.5 text-warning' %}
+  <p><span class="font-semibold">Confirm these dates with a lawyer now.</span> They are calculated with fixed rules from the dates you gave and can be wrong if a date is wrong or a special rule applies to you.</p>
+</div>{% endif %}
 <div class="grid gap-3 sm:grid-cols-2">
   {% for d in deadlines %}
   <div class="flex flex-col gap-1.5 rounded-xl border p-4 {{ d.urgency|urgency_box }}">
@@ -12,12 +16,13 @@
       {% elif d.kind == 'earliest' %}<span class="text-muted-foreground text-xs">earliest date</span>
       {% else %}<span class="text-muted-foreground text-xs">guidance</span>{% endif %}
     </div>
-    <p class="text-muted-foreground text-xs leading-relaxed">{{ d.rule }}{% if d.shifted_from %} Moved from {{ d.shifted_from|short_date }} ({{ d.shift_reasons|join:", " }}).{% endif %}</p>
+    {% if d.basis %}<p class="text-xs leading-relaxed"><span class="font-medium">{{ d.basis }}</span></p>{% endif %}
+    <p class="text-muted-foreground text-xs leading-relaxed">Rule: {{ d.rule }}{% if d.shifted_from %} Moved from {{ d.shifted_from|short_date }} ({{ d.shift_reasons|join:", " }}).{% endif %}</p>
     {% if d.note %}<p class="text-xs leading-relaxed">{% icon 'info' 'size-3 inline' %} {{ d.note }}</p>{% endif %}
   </div>
   {% endfor %}
 </div>
-<p class="help mt-2">Calculated with fixed legal rules (Berlin public holidays). A planning aid: your lawyer confirms every deadline.</p>
+<p class="help mt-2">Weekends and Berlin public holidays are taken into account. A planning aid only: your lawyer confirms every deadline.</p>
 {% else %}
 <div class="text-muted-foreground rounded-xl border border-dashed p-4 text-sm">{{ empty|default:"No deadlines yet. Add the dates in Story & questions and they appear here." }}</div>
 {% endif %}

@@ -16,6 +16,7 @@ from lawyers.models import LawyerProfile
 from legal.catalog import AREAS, CASE_TYPES
 from legal.documents import required_documents
 from legal.questions import questions_for
+from legal.topics import topic_for
 
 from . import services
 from .access import client_case
@@ -89,12 +90,12 @@ def new_case(request):
                 messages.warning(request, f"Your case was saved, but the file was not: {exc}")
         analysis = run_analysis(case, request.user)
         if not d["title"] and analysis.top_case_type in CASE_TYPES:
-            case.title = CASE_TYPES[analysis.top_case_type].label
+            case.title = topic_for(analysis.top_case_type)[:120]
             case.save(update_fields=["title", "updated_at"])
         if analysis.top_case_type and analysis.confidence >= 0.6:
-            messages.success(request, f"Case saved. It looks like: {CASE_TYPES[analysis.top_case_type].label}. Please answer a few questions.")
+            messages.success(request, f"Case saved. It looks like: {topic_for(analysis.top_case_type)}. Please check this and answer a few questions.")
         else:
-            messages.info(request, "Case saved. Please choose the type of case that fits best, then answer a few questions.")
+            messages.info(request, "Case saved. Please choose the topic that fits best, then answer a few questions.")
         return redirect("cases:facts", case.pk)
     return render(request, "cases/new.html", {"form": form})
 
@@ -159,7 +160,7 @@ def choose_type(request, case_id):
     if ct not in CASE_TYPES or case.status in (Case.Status.SHARED, Case.Status.ACTIVE, Case.Status.CLOSED):
         raise Http404
     services.update_story_and_type(case, request.user, case.story, ct)
-    messages.success(request, f"Case type set to: {CASE_TYPES[ct].label}.")
+    messages.success(request, f"Topic set to: {topic_for(ct)}.")
     return redirect("cases:facts", case.pk)
 
 
@@ -221,7 +222,7 @@ def _type_choices(result: dict, case: Case):
     ids = [c["case_type"] for c in result.get("candidates", [])]
     if case.case_type and case.case_type not in ids:
         ids.insert(0, case.case_type)
-    return [(i, CASE_TYPES[i].label, AREAS[CASE_TYPES[i].area].name) for i in ids if i in CASE_TYPES]
+    return [(i, topic_for(i), AREAS[CASE_TYPES[i].area].name) for i in ids if i in CASE_TYPES]
 
 
 @client_only
@@ -246,7 +247,7 @@ def confirm(request, case_id):
     analysis = get_object_or_404(Analysis, pk=request.POST.get("analysis"), case=case, status=Analysis.Status.DRAFT)
     ct = request.POST.get("case_type", "")
     if ct not in CASE_TYPES:
-        messages.error(request, "Please choose the type of case.")
+        messages.error(request, "Please choose what this is about.")
         return redirect("cases:summary", case.pk)
     conflicts = [r for r in analysis.result.get("crosscheck", []) if r["status"] == "conflict"]
     if conflicts and request.POST.get("ack_conflicts") != "yes":

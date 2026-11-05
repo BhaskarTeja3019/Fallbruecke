@@ -8,16 +8,16 @@
 
 {% if candidates and not case.case_type_confirmed %}
 <section class="card flex flex-col gap-3 p-5">
-  <div class="flex items-center gap-2">{% icon 'sparkles' 'size-4 text-accent-foreground' %}<h2 class="font-semibold">What kind of case is this?</h2></div>
-  <p class="text-muted-foreground text-sm">Based on your story{% if case.evidence.exists %} and your documents{% endif %}. Choose the one that fits, or pick another type below.</p>
+  <div class="flex items-center gap-2">{% icon 'sparkles' 'size-4 text-accent-foreground' %}<h2 class="font-semibold">What is this about?</h2></div>
+  <p class="text-muted-foreground text-sm">Based on your story{% if case.evidence.exists %} and your documents{% endif %}. Choose the one that fits, or pick another topic below. Your lawyer will confirm the legal details.</p>
   <div class="grid gap-3 sm:grid-cols-2">
     {% for c in candidates %}
     <form method="post" action="{% url 'cases:choose_type' case.pk %}" class="flex flex-col gap-2 rounded-xl border p-4 {% if c.case_type == case.case_type %}border-highlight{% endif %}">
       {% csrf_token %}<input type="hidden" name="case_type" value="{{ c.case_type }}">
-      <div class="flex items-center justify-between gap-2"><span class="font-medium">{{ c.case_type|case_type_label }}</span><span class="text-muted-foreground text-xs">{{ c.confidence|percent }} sure</span></div>
+      <div class="flex items-center justify-between gap-2"><span class="font-medium">{{ c.case_type|topic_label }}</span><span class="text-muted-foreground text-xs">{{ c.confidence|percent }} sure</span></div>
       <progress class="meter" max="1" value="{{ c.confidence }}">{{ c.confidence|percent }}</progress>
       {% for e in c.evidence %}<p class="text-muted-foreground text-xs italic">“{{ e }}”</p>{% endfor %}
-      <button class="btn btn-outline btn-sm w-fit" type="submit" {% if locked %}disabled{% endif %}>{% icon 'check' %} This is my case</button>
+      <button class="btn btn-outline btn-sm w-fit" type="submit" {% if locked %}disabled{% endif %}>{% icon 'check' %} This fits</button>
     </form>
     {% endfor %}
   </div>
@@ -37,9 +37,9 @@
   <form method="post" class="card flex flex-col gap-4 p-5" novalidate>
     {% csrf_token %}<input type="hidden" name="form" value="answers">
     <div class="flex flex-col gap-1">
-      <h2 class="font-serif text-lg font-semibold">Questions for {{ case.case_type_label|lower }}</h2>
-      {% if not case.case_type %}<p class="text-muted-foreground text-sm">Choose the type of case first to get the right questions.</p>
-      {% elif not case.is_supported_area %}<p class="text-muted-foreground text-sm">{{ case.area_name }} has a basic intake for now. A lawyer in this area will ask for anything else.</p>{% endif %}
+      <h2 class="font-serif text-lg font-semibold">A few questions</h2>
+      {% if not case.case_type %}<p class="text-muted-foreground text-sm">Choose a topic first to get the right questions.</p>
+      {% elif not case.is_supported_area %}<p class="text-muted-foreground text-sm">For this topic there are only basic questions for now. Your lawyer will ask for anything else.</p>{% endif %}
     </div>
     {% for field in qform %}{% include "partials/field.html" %}{% endfor %}
     {% if sensitive_keys and not case.sensitive_consent_at or need_sensitive %}

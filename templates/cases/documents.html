@@ -49,7 +49,7 @@
           {% if x.sender %}<span class="chip bg-muted">From: {{ x.sender }}</span>{% endif %}
           {% if x.letter_date %}<span class="chip bg-muted">Dated {{ x.letter_date|nice_date }}</span>{% endif %}
           {% if x.end_date %}<span class="chip bg-muted">End date {{ x.end_date|nice_date }}</span>{% endif %}
-          {% if x.kind_hint %}<span class="chip bg-accent text-accent-foreground">Looks like: {{ x.kind_hint|case_type_label }}</span>{% endif %}
+          {% if x.kind_hint %}<span class="chip bg-accent text-accent-foreground">Looks like: {{ x.kind_hint|topic_label }}</span>{% endif %}
         </div>
         {% endif %}
         {% endwith %}

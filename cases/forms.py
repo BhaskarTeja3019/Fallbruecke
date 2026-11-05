@@ -1,7 +1,7 @@
 from django import forms
 
 from accounts.forms import CHECK, INPUT
-from legal.catalog import case_type_choices
+from legal.topics import topic_choices
 from legal.questions import Question
 
 from .models import Case, DataRequest, Evidence, Mandate
@@ -26,12 +26,12 @@ class NewCaseForm(forms.Form):
 class StoryForm(forms.Form):
     title = forms.CharField(max_length=120, widget=forms.TextInput(attrs={"class": INPUT}))
     story = forms.CharField(min_length=20, max_length=8000, widget=forms.Textarea(attrs={"class": INPUT, "rows": 6}))
-    case_type = forms.ChoiceField(required=False, label="Type of case",
+    case_type = forms.ChoiceField(required=False, label="What is this about?",
                                   widget=forms.Select(attrs={"class": INPUT}))
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["case_type"].choices = [("", "Not sure — let AI Advocate suggest")] + case_type_choices()
+        self.fields["case_type"].choices = [("", "Not sure — suggest a topic for me")] + topic_choices()
 
 
 def answers_form(questions: list[Question], data=None, initial=None) -> forms.Form:

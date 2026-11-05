@@ -1,0 +1,37 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Conflict check{% endblock %}
+{% block content %}
+<a href="{% url 'lawyers:inbox' %}" class="text-muted-foreground flex w-fit items-center gap-1 text-sm hover:text-foreground">{% icon 'arrow-left' %} Case inbox</a>
+<div class="flex flex-col gap-1">
+  <p class="eyebrow text-accent-foreground">New request · step 1 of 2</p>
+  <h1 class="font-serif text-2xl font-semibold sm:text-3xl">Conflict check</h1>
+  <p class="text-muted-foreground max-w-2xl">Before you see any case details, check that you have no conflict of interest (§43a(4) BRAO). Only the parties and the field are shown here.</p>
+</div>
+<div class="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
+  <section class="card flex flex-col gap-4 p-5">
+    <dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[auto_1fr]">
+      <dt class="text-muted-foreground">Client</dt><dd class="font-medium">{{ case.owner.full_name }}</dd>
+      <dt class="text-muted-foreground">Other side</dt><dd class="font-medium">{{ other_party }}</dd>
+      <dt class="text-muted-foreground">Field</dt><dd>{{ case.area_name }} · {{ case.case_type_label }}</dd>
+      <dt class="text-muted-foreground">City</dt><dd>{{ case.city }}</dd>
+      <dt class="text-muted-foreground">Next deadline</dt><dd>{% if deadline %}<span class="font-medium">{{ deadline.date|nice_date }}</span> <span class="text-xs font-semibold {{ deadline.urgency|urgency_text }}">{{ deadline.days_left|days_left }}</span>{% else %}None calculated{% endif %}</dd>
+      <dt class="text-muted-foreground">Client agreed to share</dt><dd>{% for s in mandate.scope %}{% if s == 'summary' %}summary and answers{% elif s == 'documents' %}documents{% else %}messages{% endif %}{% if not forloop.last %}, {% endif %}{% endfor %}</dd>
+      <dt class="text-muted-foreground">Shown to the client because</dt><dd class="text-xs">{{ mandate.match_reasons|join:" · " }}</dd>
+    </dl>
+  </section>
+  <aside class="flex flex-col gap-4">
+    <form method="post" action="{% url 'lawyers:clear_conflict' case.pk %}" class="card border-highlight flex flex-col gap-3 p-5">{% csrf_token %}
+      <h2 class="font-semibold">No conflict</h2>
+      <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="no_conflict" value="yes" class="mt-0.5 size-4" required> <span>I checked my records and have no conflict of interest with these parties.</span></label>
+      <button class="btn btn-highlight w-fit" type="submit">{% icon 'eye' %} Open the full case file</button>
+      <p class="help">You can still accept or decline after reading the file.</p>
+    </form>
+    <form method="post" action="{% url 'lawyers:decide' case.pk %}" class="card flex flex-col gap-3 p-5">{% csrf_token %}
+      <input type="hidden" name="decision" value="decline"><input type="hidden" name="reason" value="Conflict of interest">
+      <h2 class="font-semibold">Conflict of interest</h2>
+      <p class="text-muted-foreground text-sm">Decline without seeing the file. The client is told you cannot take the case and can choose another lawyer.</p>
+      <button class="btn btn-outline w-fit" type="submit">{% icon 'x' %} Decline: conflict of interest</button>
+    </form>
+  </aside>
+</div>
+{% endblock %}

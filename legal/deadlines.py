@@ -110,6 +110,8 @@ class Deadline:
     shift_reasons: list[str] = field(default_factory=list)
     note: str = ""
     days_left: int = 0
+    basis: str = ""  # which date the deadline starts from, in plain words
+
 
     @property
     def urgency(self) -> str:
@@ -127,6 +129,7 @@ class Deadline:
             "shifted_from": self.shifted_from.isoformat() if self.shifted_from else None,
             "shift_reasons": self.shift_reasons,
             "note": self.note,
+            "basis": self.basis,
         }
 
 
@@ -156,14 +159,39 @@ def _legal(key, label, raw: date, rule, basis, note="", shift=True) -> Deadline:
     return Deadline(key, label, raw, rule, basis, "legal", note=note)
 
 
+BASIS_WORDS = {
+    "received_date": "the day you received the letter",
+    "letter_date": "the date written on the letter (date of receipt not given)",
+    "employment_end_date": "the end date of your job",
+    "incident_date": "the day you first learned about it",
+    "wage_due_date": "the day the payment was due",
+    "tenancy_end_date": "the move-out date in the landlord's letter",
+    "lawsuit_served_date": "the day you received the court papers",
+    "meeting_date": "the date of the owners' meeting",
+    "moved_out_date": "the day you moved out",
+    "separation_date": "the date you separated",
+    "divorce_final_date": "the date the divorce became final",
+    "court_decision_received": "the day you received the court decision",
+}
+
+
+def _basis(key: str, d: date) -> str:
+    return f"Starts from {d.strftime('%d %b %Y')}, {BASIS_WORDS.get(key, key)}."
+
+
 def _start(facts: dict, *keys: str) -> tuple[date | None, str]:
     """First available date among keys, with a note if we fell back to a less exact one."""
+    d, note, _ = _start_with_key(facts, *keys)
+    return d, note
+
+
+def _start_with_key(facts: dict, *keys: str) -> tuple[date | None, str, str]:
     for i, key in enumerate(keys):
         d = parse_date(facts.get(key))
         if d:
             note = "" if i == 0 else "Date of receipt is missing, so this is calculated from the letter date (the earliest possible start)."
-            return d, note
-    return None, ""
+            return d, note, key
+    return None, "", ""
 
 
 def _jobseeker(start: date, end: date | None, note: str) -> Deadline:
@@ -266,7 +294,7 @@ def compute_deadlines(case_type: str | None, facts: dict, today: date | None = N
             out.append(Deadline("court_response", "Respond to the eviction lawsuit", served + timedelta(weeks=2),
                                 "Courts usually set at least 2 weeks. The exact date is in the court's letter.", "§276 ZPO", "guidance"))
             if facts.get("notice_reason") == "arrears":
-                out.append(_legal("cure_period", "Pay all rent arrears to make the notice ineffective", add_months(served, 2),
+                out.append(_legal("cure_period", "Period to pay all rent arrears", add_months(served, 2),
                                   "2 months from service of the eviction lawsuit (once within 2 years).", "§569(3) No. 2 BGB"))
     elif ct == "tenancy.service_charges":
         start, note = _start(facts, "received_date", "letter_date")
@@ -310,11 +338,47 @@ def compute_deadlines(case_type: str | None, facts: dict, today: date | None = N
             out.append(_legal("objection", label, raw, f"{n} {unit[:-1] if n == 1 else unit} from receiving the decision.", basis,
                               (note + " " if note else "") + "Check the instructions at the end of the letter (Rechtsbehelfsbelehrung). Letters sent by post count as received on the 4th day after posting."))
 
+    _fill_basis(out, ct, facts, today)
     for d in out:
         d.days_left = (d.date - today).days
     order = {"legal": 0, "guidance": 1, "earliest": 2}
     out.sort(key=lambda d: (order.get(d.kind, 3), d.date))
     return out
+
+
+def _fill_basis(out: list[Deadline], ct: str, facts: dict, today: date) -> None:
+    """Say in plain words which date each deadline starts from (shown to the person and the lawyer)."""
+    start_d, _, start_key = _start_with_key(facts, "received_date", "letter_date")
+    by_key = {
+        "claim_filing": ("employment_end_date",) if ct == "employment.fixed_term" else ("received_date", "letter_date"),
+        "jobseeker_registration": ("received_date", "letter_date"),
+        "agg_claim": ("incident_date", "received_date"),
+        "exclusion_period": ("wage_due_date",),
+        "limitation": ("wage_due_date", "moved_out_date", "divorce_final_date"),
+        "consent_period": ("received_date", "letter_date"),
+        "hardship_objection": ("tenancy_end_date",),
+        "court_response": ("lawsuit_served_date",),
+        "cure_period": ("lawsuit_served_date",),
+        "statement_objection": ("received_date", "letter_date"),
+        "resolution_challenge": ("meeting_date",),
+        "earliest_divorce": ("separation_date",),
+        "family_appeal": ("court_decision_received",),
+        "objection": ("received_date", "letter_date"),
+    }
+    for d in out:
+        if d.key == "request_support":
+            d.basis = "Shown for today: you have not said you asked in writing yet."
+            continue
+        keys = by_key.get(d.key)
+        if not keys:
+            continue
+        sd, _, key = _start_with_key(facts, *keys)
+        if sd:
+            d.basis = _basis(key, sd)
+            if key == "letter_date":
+                d.note = "This is the earliest possible start. Add the date you received the letter for a more exact date."
+        if d.key == "jobseeker_registration" and parse_date(facts.get("employment_end_date")) and start_d:
+            d.basis += " If your job ends more than 3 months later, the date is 3 months before the end date."
 
 
 def next_legal_deadline(deadlines: list[Deadline]) -> Deadline | None:

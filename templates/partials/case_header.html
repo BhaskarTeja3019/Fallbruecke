@@ -6,7 +6,7 @@
       <h1 class="font-serif text-2xl font-semibold sm:text-3xl">{{ case.title }}</h1>
       <div class="flex flex-wrap items-center gap-2 text-sm">
         {% badge case.status case.get_status_display %}
-        <span class="chip bg-accent text-accent-foreground">{% icon 'sparkles' 'size-3' %} {{ case.area_name }} · {{ case.case_type_label }}{% if case.case_type and not case.case_type_confirmed %} (suggested){% endif %}</span>
+        <span class="chip bg-accent text-accent-foreground">{% icon 'sparkles' 'size-3' %} {{ case.topic }}{% if case.case_type and not case.case_type_confirmed %} (please confirm){% endif %}</span>
       </div>
     </div>
   </div>

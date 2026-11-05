@@ -166,6 +166,37 @@ class MatchingTests(Base):
         self.assertEqual(reasons["full@example.com"], "No free capacity this week")
 
 
+class PreviewTests(Base):
+    def test_lawyer_sees_only_a_preview_until_conflict_check(self):
+        lp = make_lawyer("kessler")
+        ev = services.upload_evidence(self.case, self.owner, SimpleUploadedFile("k.txt", b"doc"), "letter")
+        services.save_answers(self.case, self.owner, {"other_party": "Nordlicht Logistik GmbH"})
+        services.request_lawyer(self.case, self.owner, lp, ["summary", "documents", "messages"], 90, [])
+        lawyer = self.client_for(lp.user)
+        url = f"/lawyer/cases/{self.case.pk}/"
+        r = lawyer.get(url, **H)
+        self.assertContains(r, "Conflict check")
+        self.assertContains(r, "Nordlicht Logistik GmbH")
+        self.assertNotContains(r, "I was dismissed")  # the story stays hidden
+        self.assertEqual(lawyer.get(f"{url}documents/{ev.pk}/download/", **H).status_code, 404)
+        lawyer.post(f"{url}conflict-check/", {"no_conflict": "yes"}, **H)
+        r = lawyer.get(url, **H)
+        self.assertContains(r, "I was dismissed")
+        self.assertEqual(lawyer.get(f"{url}documents/{ev.pk}/download/", **H).status_code, 200)
+
+
+class TopicTests(Base):
+    def test_person_sees_plain_topic_not_legal_type(self):
+        r = self.client_for(self.owner).get(f"/app/cases/{self.case.pk}/", **H)
+        self.assertContains(r, "A letter from your employer ending your job")
+        self.assertNotContains(r, "Employment law · Dismissal")
+
+    def test_deadlines_show_their_start_date_and_warning(self):
+        r = self.client_for(self.owner).get(f"/app/cases/{self.case.pk}/", **H)
+        self.assertContains(r, "Confirm these dates with a lawyer now")
+        self.assertContains(r, "the day you received the letter")
+
+
 class AuditTests(Base):
     def test_chain_detects_tampering(self):
         self.assertTrue(verify_chain()["ok"])
@@ -194,7 +225,10 @@ class FlowTests(Base):
         r = owner.post(f"/app/cases/{self.case.pk}/lawyers/request/", {"lawyer": lp.pk, "scope": ["summary", "messages"], "consent": "on"}, **H)
         self.assertEqual(Case.objects.get(pk=self.case.pk).status, "shared")
         lawyer = self.client_for(lp.user)
-        lawyer.post(f"/lawyer/cases/{self.case.pk}/decide/", {"decision": "accept", "case_type": "employment.dismissal", "conflict_check": "yes"}, **H)
+        r = lawyer.post(f"/lawyer/cases/{self.case.pk}/decide/", {"decision": "accept", "case_type": "employment.dismissal"}, **H)
+        self.assertEqual(Case.objects.get(pk=self.case.pk).status, "shared")  # conflict check must come first
+        lawyer.post(f"/lawyer/cases/{self.case.pk}/conflict-check/", {"no_conflict": "yes"}, **H)
+        lawyer.post(f"/lawyer/cases/{self.case.pk}/decide/", {"decision": "accept", "case_type": "employment.dismissal"}, **H)
         self.assertEqual(Case.objects.get(pk=self.case.pk).status, "active")
         lawyer.post(f"/lawyer/cases/{self.case.pk}/messages/", {"body": "Hello"}, **H)
         r = owner.get(f"/app/cases/{self.case.pk}/messages/list/", **H)

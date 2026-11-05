@@ -35,8 +35,8 @@
 <div class="grid gap-6 lg:grid-cols-[1.7fr_1fr]">
   <section class="flex flex-col gap-4">
     <div class="flex flex-col gap-1">
-      <h2 class="font-serif text-xl font-semibold">Lawyers for {{ info.case_type|lower }} ({{ info.area }})</h2>
-      <p class="text-muted-foreground text-sm">{{ matches|length }} of {{ info.total_considered }} verified lawyers fit your case{% if info.languages %} and speak {{ info.languages|join:" or " }}{% endif %}.{% if info.very_urgent %} Your deadline is very close, so only lawyers who reply within 24 hours are shown.{% endif %}</p>
+      <h2 class="font-serif text-xl font-semibold">Lawyers for: {{ case.topic }}</h2>
+      <p class="text-muted-foreground text-sm">{{ matches|length }} of {{ info.total_considered }} verified lawyers work in this field{% if info.languages %} and speak {{ info.languages|join:" or " }}{% endif %}.{% if info.very_urgent %} Your deadline is very close, so only lawyers who reply within 24 hours are shown.{% endif %}</p>
     </div>
     {% for m in matches %}
     <article class="card flex flex-col gap-4 p-5">

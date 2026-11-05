@@ -61,7 +61,8 @@ class DeadlineTests(SimpleTestCase):
         ds = compute_deadlines("employment.dismissal", {"letter_date": "2026-10-10"}, TODAY)
         claim = next(d for d in ds if d.key == "claim_filing")
         self.assertEqual(claim.date, date(2026, 11, 2))  # 31 Oct is a Saturday
-        self.assertIn("letter date", claim.note)
+        self.assertIn("date written on the letter", claim.basis)
+        self.assertIn("earliest possible start", claim.note)
 
     def test_jobseeker_three_months_before_long_notice(self):
         ds = {d.key: d for d in compute_deadlines("employment.dismissal", {"received_date": "2026-10-01", "employment_end_date": "2027-03-31"}, TODAY)}

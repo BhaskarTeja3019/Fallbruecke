@@ -60,7 +60,7 @@ def crosscheck(case_type: str | None, facts: dict, doc: dict, today: date | None
     hint = doc.get("kind_hint")
     if hint and case_type and hint != case_type and CASE_TYPES.get(hint) and CASE_TYPES[hint].area != area:
         rows.append(_row("case_type", "Type of case", ct.label if ct else "", CASE_TYPES[hint].label, "conflict",
-                         "The document looks like a different kind of matter. Please check the case type."))
+                         "The document seems to be about something else. Please check the topic."))
 
     # Letter date
     you_letter, doc_letter = facts.get("letter_date"), doc.get("letter_date")
@@ -136,20 +136,20 @@ def _rule_rows(case_type: str | None, facts: dict) -> list[dict]:
     if case_type in ("employment.dismissal", "employment.severance"):
         if facts.get("company_size") in (None, "", "unsure"):
             rows.append(_row("company_size", "Number of employees", "", "", "missing",
-                             "Whether the Dismissal Protection Act applies depends on this (§23 KSchG)."))
+                             "Not answered yet. Your lawyer will ask about this."))
         if facts.get("signed_by_hand") in (None, "", "unsure"):
             rows.append(_row("signed_by_hand", "Handwritten signature", "", "", "missing",
-                             "The lawyer will check the written form (§623 BGB). Upload the letter if you can."))
+                             "Not answered yet. Upload the original letter if you can."))
         if facts.get("delivery") == "email":
             rows.append(_row("delivery", "How it was delivered", "By email or messenger", "", "check",
-                             "The lawyer may want to check the written form (§623 BGB)."))
+                             "Noted for your lawyer. Keep the email or message."))
         if not facts.get("start_date"):
-            rows.append(_row("start_date", "Start of employment", "", "", "missing", "Length of service matters for notice periods and protection."))
+            rows.append(_row("start_date", "Start of employment", "", "", "missing", "Not answered yet. Your lawyer will ask about this."))
     if case_type == "tenancy.notice" and not facts.get("tenancy_end_date"):
-        rows.append(_row("tenancy_end_date", "Move-out date", "", "", "missing", "Needed for the objection deadline (§574b BGB)."))
+        rows.append(_row("tenancy_end_date", "Move-out date", "", "", "missing", "Not answered yet. Needed to show a deadline."))
     if case_type == "family.support" and not facts.get("support_requested_date"):
         rows.append(_row("support_requested_date", "Written request for support", "", "", "missing",
-                         "Support can usually only be claimed back to the date of a written request (§1613 BGB)."))
+                         "Not answered yet. Your lawyer will ask about this."))
     return rows
 
 
