@@ -206,3 +206,30 @@ def security(request):
         uri = totp.provisioning_uri(secret, user.email)
         ctx.update(secret=" ".join(secret[i:i + 4] for i in range(0, len(secret), 4)), qr=totp.qr_svg(uri))
     return render(request, "accounts/security.html", ctx)
+
+
+# ---------- One-time link to set a password (invited lawyers) ----------
+
+@require_http_methods(["GET", "POST"])
+def set_password(request, uidb64, token):
+    from django.contrib.auth.forms import SetPasswordForm
+    from django.contrib.auth.tokens import default_token_generator
+    from django.utils.encoding import force_str
+    from django.utils.http import urlsafe_base64_decode
+
+    try:
+        user = User.objects.get(pk=force_str(urlsafe_base64_decode(uidb64)), is_active=True)
+    except (User.DoesNotExist, ValueError, TypeError, OverflowError):
+        user = None
+    if user is None or not default_token_generator.check_token(user, token):
+        messages.error(request, "This link is not valid any more. Ask the AI Advocate team for a new one.")
+        return redirect("accounts:sign_in")
+    if request.user.is_authenticated:
+        logout(request)
+    form = SetPasswordForm(user, request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        form.save()  # changing the password also makes this link stop working
+        record("auth.password_set_from_invite", user, user)
+        messages.success(request, "Your password is set. Please sign in.")
+        return redirect("accounts:sign_in")
+    return render(request, "accounts/set_password.html", {"form": form, "person": user})

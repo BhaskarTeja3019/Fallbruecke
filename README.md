@@ -115,6 +115,21 @@ for lawyers and admins (`REQUIRE_2FA_ROLES`). **Admin → Security status** show
 
 ---
 
+## Import lawyers (CSV)
+
+Only for lawyers who **agreed** to be listed (keep their email or form). Admin → **Lawyer verification** → **Import lawyers**:
+
+1. **Download template**, fill one lawyer per row in Excel, save as **CSV UTF-8**.
+2. **Check file**: every row is checked (email, areas, languages, consent date). Nothing is saved yet.
+3. **Import**: lawyers are created as *Waiting for verification*, with no password. Each gets a personal
+   one-time link (valid 7 days) that you email to them so they set their own password.
+4. Verify each one against the federal lawyer directory (BRAK) before people can see them.
+
+Several values go in one cell separated by `|` (e.g. `employment|tenancy`, `de|en`). Areas accept the code, the English
+name or the German name (`Arbeitsrecht`, `Mietrecht`). Existing accounts are never changed.
+
+---
+
 ## How a case is triangulated
 
 ```
@@ -160,7 +175,7 @@ HSTS preload note.
 python manage.py test
 ```
 
-66 tests: agents (reviewer, quote-checked reading, interview, jobs, rate limit, lawyer brief), cloud AI guard,
+71 tests: lawyer CSV import and invite links, agents (reviewer, quote-checked reading, interview, jobs, rate limit, lawyer brief), cloud AI guard,
 two-factor sign-in, idle sign-out, deadline rules (holidays, month ends, fallbacks), catalogue, guardrails, pseudonymisation, upload checks,
 document reading, classification, cross-check, the AI path with a fake AI server (names never sent, advice removed,
 fake citations and categories dropped, fallback to rules), encryption at rest, tamper detection, access control,

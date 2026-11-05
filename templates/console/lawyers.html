@@ -1,8 +1,9 @@
 {% extends "layouts/app.html" %}{% load ui %}
 {% block title %}Lawyer verification{% endblock %}
 {% block content %}
-<div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Lawyer verification</h1>
+<div class="flex flex-wrap items-end justify-between gap-3"><div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Lawyer verification</h1>
   <p class="text-muted-foreground">Check each registration in the federal lawyer directory (bea-brak.de / rechtsanwaltsregister.org) before verifying.</p></div>
+  <a class="btn btn-outline" href="{% url 'console:lawyer_import' %}">{% icon 'upload' %} Import lawyers</a></div>
 <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="table">
   <thead><tr><th>Lawyer</th><th>Areas and titles</th><th>Languages</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
   <tbody>{% for lp in profiles %}<tr>

@@ -277,6 +277,7 @@ class Consent(models.Model):
         SPECIAL_CATEGORY = "special_category", "Sensitive details (GDPR Art. 9)"
         SHARE_WITH_LAWYER = "share_with_lawyer", "Sharing with a lawyer"
         AI_PROCESSING = "ai_processing", "AI organising my case"
+        LAWYER_LISTING = "lawyer_listing", "Lawyer agreed to be listed"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="consents")
     case = models.ForeignKey(Case, null=True, blank=True, on_delete=models.CASCADE, related_name="consents")

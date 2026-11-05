@@ -1,0 +1,73 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Import lawyers{% endblock %}
+{% block content %}
+<a class="link text-muted-foreground inline-flex items-center gap-1 text-sm" href="{% url 'console:lawyers' %}">{% icon 'arrow-left' %} Lawyer verification</a>
+<div class="flex flex-col gap-1">
+  <h1 class="font-serif text-3xl font-semibold">Import lawyers</h1>
+  <p class="text-muted-foreground">Only lawyers who agreed to be listed. Everyone starts as "Waiting for verification" until you check them in the federal lawyer directory.</p>
+</div>
+
+{% if created or skipped %}
+<section class="card flex flex-col gap-4 p-6">
+  <h2 class="flex items-center gap-2 font-semibold">{% icon 'circle-check' 'size-5' %} {{ created|length }} lawyer{{ created|length|pluralize }} imported</h2>
+  {% if created %}
+  <p class="text-sm">Send each lawyer their personal link by email. It lets them set a password, works once and expires after 7 days. <strong>These links are shown only now.</strong></p>
+  <div class="overflow-x-auto"><table class="table">
+    <thead><tr><th>Lawyer</th><th>Personal link</th></tr></thead>
+    <tbody>{% for r in created %}<tr>
+      <td class="whitespace-nowrap"><span class="font-medium">{{ r.data.full_name }}</span><br><span class="text-muted-foreground text-xs">{{ r.data.email }}</span></td>
+      <td><code class="bg-muted block rounded px-2 py-1 font-mono text-xs break-all">{{ r.invite_url }}</code></td>
+    </tr>{% endfor %}</tbody></table></div>
+  {% endif %}
+  {% if skipped %}<p class="text-muted-foreground text-sm">Skipped because the email already has an account: {% for r in skipped %}{{ r.data.email }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+  <div class="flex flex-wrap gap-2"><a class="btn btn-primary" href="{% url 'console:lawyers' %}">{% icon 'badge-check' %} Verify them now</a>
+    <a class="btn btn-outline" href="{% url 'console:lawyer_import' %}">Import another file</a></div>
+</section>
+
+{% elif rows %}
+<section class="card flex flex-col gap-4 p-6">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-semibold">Check before importing</h2>
+    <span class="text-sm">{{ ready }} of {{ rows|length }} ready</span>
+  </div>
+  <div class="overflow-x-auto"><table class="table">
+    <thead><tr><th>Line</th><th>Lawyer</th><th>Areas · languages</th><th>Agreed on</th><th>Result</th></tr></thead>
+    <tbody>{% for r in rows %}<tr>
+      <td class="font-mono text-xs">{{ r.line }}</td>
+      <td><span class="font-medium">{{ r.name }}</span><br><span class="text-muted-foreground text-xs">{{ r.data.email }} · {{ r.data.firm_name }}</span></td>
+      <td class="text-xs">{{ r.data.areas|join:", " }} · {{ r.data.languages|join:", " }}</td>
+      <td class="text-xs whitespace-nowrap">{{ r.data.consent_date|default:"—" }}</td>
+      <td class="text-xs">{% if r.status == 'ok' %}{% badge 'ok' 'Ready' %}{% elif r.status == 'exists' %}{% badge 'missing' 'Already has an account' %}{% else %}{% badge 'conflict' 'Fix this' %}<ul class="mt-1 list-disc pl-4">{% for e in r.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}</td>
+    </tr>{% endfor %}</tbody></table></div>
+  <div class="flex flex-wrap items-center gap-2">
+    {% if ready %}<form method="post">{% csrf_token %}<input type="hidden" name="action" value="create">
+      <button class="btn btn-primary" type="submit">{% icon 'upload' %} Import {{ ready }} lawyer{{ ready|pluralize }}</button></form>{% endif %}
+    <a class="btn btn-outline" href="{% url 'console:lawyer_import' %}">Choose another file</a>
+    {% if ready < rows|length %}<span class="text-muted-foreground text-xs">Rows marked "Fix this" are left out. Correct them in the file and import it again.</span>{% endif %}
+  </div>
+</section>
+
+{% else %}
+<div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
+  <section class="card flex flex-col gap-4 p-6 lg:col-span-2">
+    <h2 class="font-semibold">1. Fill in the template</h2>
+    <p class="text-sm">Download the template, open it in Excel, keep the first row, and add one lawyer per row. Save as <strong>CSV UTF-8</strong>. Up to {{ max_rows }} lawyers per file.</p>
+    <a class="btn btn-outline self-start" href="{% url 'console:lawyer_import_template' %}">{% icon 'download' %} Download template</a>
+    <h2 class="font-semibold">2. Upload and check</h2>
+    <form method="post" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">{% csrf_token %}<input type="hidden" name="action" value="check">
+      <input type="file" name="file" accept=".csv,text/csv" required class="rounded-lg border border-input bg-card px-3 py-2 text-sm">
+      <button class="btn btn-primary" type="submit">{% icon 'file-search' %} Check file</button>
+    </form>
+    <p class="text-muted-foreground text-xs">Nothing is saved until you press Import on the next screen. Existing accounts are never changed.</p>
+  </section>
+  <section class="card flex flex-col gap-3 p-6 text-sm">
+    <h2 class="font-semibold">Columns</h2>
+    <ul class="flex flex-col gap-1 text-xs">{% for c, req, ex in columns %}<li><code class="font-mono">{{ c }}</code>{% if req %} <span class="text-destructive">required</span>{% endif %}<span class="text-muted-foreground"> e.g. {{ ex }}</span></li>{% endfor %}</ul>
+    <p class="text-xs">Several values: separate with <code class="font-mono">|</code>. Yes/no columns: yes or no.</p>
+    <p class="text-xs"><strong>Areas:</strong> {% for c, n, t in areas %}<code class="font-mono">{{ c }}</code> ({{ n }}){% if not forloop.last %}, {% endif %}{% endfor %}. Other area codes are listed in the README.</p>
+    <p class="text-xs"><strong>Languages:</strong> {% for c, n in languages %}<code class="font-mono">{{ c }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}</p>
+    <p class="text-xs"><strong>consent_date</strong> is the day the lawyer agreed to be listed. Keep their written agreement (email or form).</p>
+  </section>
+</div>
+{% endif %}
+{% endblock %}

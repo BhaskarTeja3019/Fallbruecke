@@ -6,6 +6,7 @@ from django.contrib import messages
 from django.core.management import call_command
 from django.core.paginator import Paginator
 from django.db.models import Count
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_POST
@@ -192,3 +193,53 @@ def security_status(request):
         ("Sign-in lockout", settings.LOGIN_MAX_ATTEMPTS <= 10, f"{settings.LOGIN_MAX_ATTEMPTS} failed attempts lock for {settings.LOGIN_LOCKOUT_MINUTES} minutes."),
     ]
     return render(request, "console/security.html", {"checks": checks, "passed": sum(1 for c in checks if c[1]), "total": len(checks), "allowed_ai": allowed})
+
+
+@admin_only
+@require_GET
+def lawyer_import_template(request):
+    from lawyers.importer import template_csv
+
+    resp = HttpResponse(template_csv(), content_type="text/csv; charset=utf-8")
+    resp["Content-Disposition"] = 'attachment; filename="lawyers-template.csv"'
+    return resp
+
+
+@admin_only
+def lawyer_import(request):
+    from dataclasses import asdict
+
+    from lawyers import importer
+    from legal.catalog import LANGUAGES
+
+    ctx = {"columns": importer.COLUMNS, "areas": [(c, a.name, a.specialist_title) for c, a in AREAS.items() if a.supported],
+           "languages": LANGUAGES.items(), "max_rows": importer.MAX_ROWS}
+    action = request.POST.get("action")
+    if request.method == "POST" and action == "check":
+        upload = request.FILES.get("file")
+        if not upload or not upload.name.lower().endswith((".csv", ".txt")):
+            messages.error(request, "Choose a .csv file.")
+            return render(request, "console/lawyer_import.html", ctx)
+        rows, error = importer.parse(upload.read(importer.MAX_BYTES + 1))
+        if error:
+            messages.error(request, error)
+            return render(request, "console/lawyer_import.html", ctx)
+        request.session["lawyer_import"] = [asdict(r) for r in rows if r.status == "ok"]
+        record("lawyer.import_checked", request.user, None, rows=len(rows), ok=sum(r.status == "ok" for r in rows))
+        ctx.update(rows=rows, ready=sum(r.status == "ok" for r in rows))
+        return render(request, "console/lawyer_import.html", ctx)
+    if request.method == "POST" and action == "create":
+        saved = request.session.pop("lawyer_import", None)
+        if not saved:
+            messages.error(request, "Nothing to import. Check the file again.")
+            return redirect("console:lawyer_import")
+        rows = [importer.Row(**r) for r in saved]
+        for r in rows:  # someone may have registered in between
+            if User.objects.filter(email=r.data["email"]).exists():
+                r.status = "exists"
+        importer.create(rows, request.user, request)
+        ctx.update(created=[r for r in rows if r.status == "created"], skipped=[r for r in rows if r.status != "created"])
+        return render(request, "console/lawyer_import.html", ctx)
+    if request.method not in ("GET", "POST"):
+        return HttpResponse(status=405)
+    return render(request, "console/lawyer_import.html", ctx)
