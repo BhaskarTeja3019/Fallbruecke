@@ -33,7 +33,10 @@ class ProfileForm(forms.Form):
     case_types = forms.MultipleChoiceField(required=False, label="Case types you handle regularly",
                                            choices=case_type_choices(), widget=forms.SelectMultiple(attrs={"class": INPUT + " h-56"}))
     languages = forms.MultipleChoiceField(choices=list(LANGUAGES.items()), widget=forms.CheckboxSelectMultiple(attrs={"class": CHECK}))
-    years_experience = forms.IntegerField(min_value=0, max_value=60, widget=forms.NumberInput(attrs={"class": INPUT}))
+    years_experience = forms.IntegerField(min_value=0, max_value=60, label="Years as a lawyer", help_text="Replaced by your admission date once it is checked.",
+                                          widget=forms.NumberInput(attrs={"class": INPUT}))
+    cases_per_year = forms.IntegerField(min_value=0, max_value=2000, required=False, label="Cases a year in these areas (about)",
+                                        help_text="Self-declared. Shown to people as your own estimate.", widget=forms.NumberInput(attrs={"class": INPUT}))
     weekly_capacity = forms.IntegerField(min_value=0, max_value=50, label="New cases per week", widget=forms.NumberInput(attrs={"class": INPUT}))
     typical_response_hours = forms.IntegerField(min_value=1, max_value=240, label="Typical response time (hours)", widget=forms.NumberInput(attrs={"class": INPUT}))
     accepting_cases = forms.BooleanField(required=False, widget=forms.CheckboxInput(attrs={"class": CHECK}))
@@ -214,7 +217,7 @@ def messages_partial(request, case_id):
     return render(request, "partials/messages.html", {"case": case, "thread": case.messages.select_related("sender"), "me": request.user})
 
 
-FIELDS = ["firm_name", "city", "district", "areas", "specialist_titles", "case_types", "languages", "years_experience",
+FIELDS = ["firm_name", "city", "district", "areas", "specialist_titles", "case_types", "languages", "years_experience", "cases_per_year",
           "weekly_capacity", "typical_response_hours", "accepting_cases", "offers_video", "accepts_legal_aid", "bio"]
 
 
@@ -223,9 +226,15 @@ FIELDS = ["firm_name", "city", "district", "areas", "specialist_titles", "case_t
 def profile(request):
     lp = request.user.lawyer
     form = ProfileForm(request.POST or None, initial={f: getattr(lp, f) for f in FIELDS})
+    fields = list(FIELDS)
+    if lp.years_admitted is not None:  # experience comes from the checked admission date, not from the form
+        form.fields.pop("years_experience")
+        fields.remove("years_experience")
     if request.method == "POST" and form.is_valid():
-        for f in FIELDS:
+        for f in fields:
             setattr(lp, f, form.cleaned_data[f])
+        if lp.years_admitted is not None:
+            lp.years_experience = lp.years_admitted
         lp.save()
         from audit.models import record
 
@@ -233,3 +242,73 @@ def profile(request):
         messages.success(request, "Profile saved.")
         return redirect("lawyers:profile")
     return render(request, "lawyers/profile.html", {"form": form, "lp": lp})
+
+
+# ---------- Verification: proving you are a real, admitted lawyer ----------
+
+class ClaimForm(forms.Form):
+    claimed_name = forms.CharField(max_length=160, label="Your name exactly as in the federal lawyer directory", widget=forms.TextInput(attrs={"class": INPUT}))
+    claimed_chamber = forms.CharField(max_length=80, label="Bar association (Rechtsanwaltskammer)", widget=forms.TextInput(attrs={"class": INPUT, "placeholder": "Berlin"}))
+    claimed_admitted_on = forms.DateField(label="Date of admission (Zulassung)", widget=forms.DateInput(format="%Y-%m-%d", attrs={"class": INPUT, "type": "date"}))
+    claimed_address = forms.CharField(max_length=240, label="Firm address as listed in the directory", widget=forms.TextInput(attrs={"class": INPUT}))
+
+    def clean_claimed_admitted_on(self):
+        d = self.cleaned_data["claimed_admitted_on"]
+        if d > date.today() or d.year < 1950:
+            raise forms.ValidationError("Enter the real date of your admission.")
+        return d
+
+
+def _verification_ctx(lp, claim_form=None):
+    from .models import VerificationDocument
+
+    v = lp.verification_check
+    titles_waiting = [AREAS[c] for c in lp.specialist_titles if c not in lp.confirmed_title_codes] if lp.specialist_titles else []
+    initial = {"claimed_name": lp.user.full_name, "claimed_chamber": lp.bar_chamber}
+    if v and v.claimed_at:
+        initial = {"claimed_name": v.claimed_name, "claimed_chamber": v.claimed_chamber, "claimed_admitted_on": v.claimed_admitted_on,
+                   "claimed_address": v.claimed_address}
+    return {"lp": lp, "v": v, "claim_form": claim_form or ClaimForm(initial=initial), "doc_kinds": VerificationDocument.Kind.choices,
+            "titles_waiting": titles_waiting}
+
+
+@lawyer_only
+@require_http_methods(["GET", "POST"])
+def verification(request):
+    from . import verification as vf
+
+    lp = request.user.lawyer
+    action = request.POST.get("action")
+    if request.method == "POST":
+        if action == "details":
+            form = ClaimForm(request.POST)
+            if not form.is_valid():
+                return render(request, "lawyers/verification.html", _verification_ctx(lp, form))
+            d = form.cleaned_data
+            vf.save_claim(lp, request.user, d["claimed_chamber"], d["claimed_admitted_on"], d["claimed_name"], d["claimed_address"])
+            messages.success(request, "Thank you. We will look you up in the federal lawyer directory.")
+        elif action == "upload":
+            upload = request.FILES.get("file")
+            if not upload:
+                messages.error(request, "Choose a file first.")
+            else:
+                try:
+                    vf.add_document(lp, request.user, request.POST.get("kind", ""), upload)
+                    messages.success(request, "Document uploaded. It is encrypted and deleted after the decision.")
+                except vf.VerificationError as exc:
+                    messages.error(request, str(exc))
+        elif action == "remove":
+            from .models import VerificationDocument
+
+            doc_id = request.POST.get("doc", "")
+            doc = get_object_or_404(VerificationDocument, pk=int(doc_id) if doc_id.isdigit() else 0, verification__profile=lp)
+            vf.remove_document(doc, request.user)
+            messages.info(request, "Document removed.")
+        elif action == "code":
+            error = vf.confirm_code(lp, request.user, request.POST.get("code", ""))
+            if error:
+                messages.error(request, error)
+            else:
+                messages.success(request, "Contact confirmed. Thank you.")
+        return redirect("lawyers:verification")
+    return render(request, "lawyers/verification.html", _verification_ctx(lp))

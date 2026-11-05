@@ -22,7 +22,18 @@ def make_lawyer(key, areas=("employment",), types=("employment.dismissal",), lan
     defaults = dict(firm_name=f"{key} firm", areas=list(areas), specialist_titles=list(areas), case_types=list(types), languages=list(langs),
                     verification="verified" if verified else "pending")
     defaults.update(kw)
-    return LawyerProfile.objects.create(user=u, **defaults)
+    lp = LawyerProfile.objects.create(user=u, **defaults)
+    if verified:  # both checks done, as the admin workflow requires
+        from datetime import date, timedelta
+
+        from django.utils import timezone
+
+        from lawyers.models import Verification
+
+        Verification.objects.create(profile=lp, admitted_on=date(2015, 1, 1), chamber="Berlin", confirmed_titles=lp.specialist_titles,
+                                    no_restrictions=True, directory_checked_at=timezone.now(), contact_channel="bea",
+                                    contact_confirmed_at=timezone.now(), valid_until=date.today() + timedelta(days=365))
+    return lp
 
 
 class Base(TestCase):

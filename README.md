@@ -115,6 +115,27 @@ for lawyers and admins (`REQUIRE_2FA_ROLES`). **Admin → Security status** show
 
 ---
 
+## Verifying lawyers (are they real, admitted lawyers?)
+
+Every lawyer needs **two checks** before people can see them. Both are done in **Admin → Lawyer verification → Check**.
+
+1. **Directory check.** The lawyer enters their details under **Verification**. The admin looks them up in the free federal
+   lawyer directory (Bundesweites Amtliches Anwaltsverzeichnis, §31 BRAO, https://www.bea-brak.de/bravsearch/) and records
+   admission date, chamber, the specialist titles shown there, and that no ban or revocation is listed.
+2. **Contact check.** The admin creates a one-time code and sends it to a contact **from the directory** (beA mailbox, firm
+   email, phone or address), never to the email used to sign up. The lawyer types it in. This stops someone using a real
+   lawyer's name.
+
+Optional: the lawyer uploads their lawyer ID card or Fachanwalt certificate (encrypted, admin-only, every view logged,
+deleted 30 days after the decision). Verification lasts **12 months**; the list shows "Re-check due" 30 days before.
+
+What people see on each lawyer card: **Checked by AI Advocate** (admission, years since admission, confirmed titles, date
+checked), **Self-declared** (cases a year, case types) and **On AI Advocate** (cases accepted, reply time). Only confirmed
+specialist titles count in the ranking. The directory has no API for platforms, so the check is done by hand; there is no
+scraping.
+
+---
+
 ## Import lawyers (CSV)
 
 Only for lawyers who **agreed** to be listed (keep their email or form). Admin → **Lawyer verification** → **Import lawyers**:
@@ -175,7 +196,7 @@ HSTS preload note.
 python manage.py test
 ```
 
-71 tests: lawyer CSV import and invite links, agents (reviewer, quote-checked reading, interview, jobs, rate limit, lawyer brief), cloud AI guard,
+75 tests: lawyer verification (gates, codes, documents, expiry), lawyer CSV import and invite links, agents (reviewer, quote-checked reading, interview, jobs, rate limit, lawyer brief), cloud AI guard,
 two-factor sign-in, idle sign-out, deadline rules (holidays, month ends, fallbacks), catalogue, guardrails, pseudonymisation, upload checks,
 document reading, classification, cross-check, the AI path with a fake AI server (names never sent, advice removed,
 fake citations and categories dropped, fallback to rules), encryption at rest, tamper detection, access control,

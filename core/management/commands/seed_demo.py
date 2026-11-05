@@ -21,11 +21,13 @@ from cases.models import Case, Mandate
 from core.demo_letters import dismissal_letter, family_message, rent_increase_letter
 from intelligence.analyse import run_analysis
 from lawyers.matching import match_lawyers
-from lawyers.models import LawyerProfile
+from lawyers.models import LawyerProfile, Verification
 
 PASSWORD = "advocate-demo-2026"
 
 # name, email-key, firm, city, district, areas, titles, case types, languages, years, capacity, response h, legal aid, verified
+CASES_PER_YEAR = {"kessler": 60, "oezdemir": 45, "berger": 80, "yilmaz": 50}
+
 LAWYERS = [
     ("Dr. Miriam Kessler", "kessler", "Kessler Arbeitsrecht", "Berlin", "Mitte", ["employment"], ["employment"],
      ["employment.dismissal", "employment.severance", "employment.termination_agreement", "employment.warning", "employment.works_council"],
@@ -97,7 +99,21 @@ class Command(BaseCommand):
                     user=u, firm_name=firm, city=city, district=district, areas=areas, specialist_titles=titles, case_types=types,
                     languages=langs, years_experience=years, weekly_capacity=cap, typical_response_hours=hours, accepts_legal_aid=aid,
                     bio=BIOS.get(key, ""), verification="verified" if verified else "pending", verified_at=timezone.now() if verified else None,
+                    cases_per_year=CASES_PER_YEAR.get(key),
                 )
+                admitted = today.replace(year=today.year - years, month=((len(key) * 5) % 12) + 1, day=1)
+                if verified:  # invented directory results: both checks done
+                    Verification.objects.create(
+                        profile=profiles[key], claimed_name=name, claimed_chamber="Berlin", claimed_admitted_on=admitted,
+                        claimed_address=f"{firm}, Berlin-{district or 'Mitte'}", claimed_at=timezone.now(), admitted_on=admitted,
+                        chamber="Berlin", confirmed_titles=titles, no_restrictions=True, directory_checked_at=timezone.now(),
+                        directory_checked_by=admin, directory_note="Demo: invented directory entry", contact_channel="bea",
+                        contact_confirmed_at=timezone.now(),
+                        valid_until=today + timedelta(days=20 if key == "berger" else 365),  # Berger shows a re-check due
+                    )
+                elif key == "nowak":  # sent details, waiting for the directory check
+                    Verification.objects.create(profile=profiles[key], claimed_name=name, claimed_chamber="Berlin", claimed_admitted_on=admitted,
+                                                claimed_address=f"{firm}, Berlin", claimed_at=timezone.now())
             lena = User.objects.create_user("lena.demo@example.com", PASSWORD, full_name="Lena Fischer", role="client", is_demo=True)
             jonas = User.objects.create_user("jonas.demo@example.com", PASSWORD, full_name="Jonas Weber", role="client", is_demo=True)
             aylin = User.objects.create_user("aylin.demo@example.com", PASSWORD, full_name="Aylin Kaya", role="client", is_demo=True)

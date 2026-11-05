@@ -6,7 +6,7 @@ Hard filters (all must pass):
   · has free capacity this week · for very urgent cases (deadline in 3 days or less): replies within 24 h
 
 Score (0-100), the same for every lawyer, published on the page (EU P2B Regulation Art. 5):
-  30  specialist title (Fachanwalt) in this area
+  30  specialist title (Fachanwalt) in this area, confirmed in the federal lawyer directory
   25  regular experience with this exact case type (10 if only the area)
   20  free capacity this week
   15  location: same city (8 if video consultation is offered instead)
@@ -24,7 +24,7 @@ from legal.deadlines import next_legal_deadline
 from .models import LawyerProfile
 
 RANKING_FACTORS = [
-    ("Specialist title (Fachanwalt) in this area", 30),
+    ("Specialist title (Fachanwalt) in this area, confirmed in the federal lawyer directory", 30),
     ("Experience with this type of case", 25),
     ("Free capacity this week", 20),
     ("Same city, or video consultation", 15),
@@ -57,16 +57,16 @@ def match_lawyers(case, limit: int = 5) -> tuple[list[Match], list[Excluded], di
     wanted_languages = {case.language, case.owner.preferred_language} - {""}
 
     matches, excluded = [], []
-    for lp in LawyerProfile.objects.select_related("user").all():
+    for lp in LawyerProfile.objects.select_related("user", "vcheck").all():
         reason = _exclusion(lp, area.code, wanted_languages, very_urgent)
         if reason:
             excluded.append(Excluded(lp, reason))
             continue
         open_requests = lp.open_requests_this_week()
         score, reasons = 0, []
-        if area.code in lp.specialist_titles:
+        if area.code in lp.confirmed_title_codes:  # only titles found in the federal lawyer directory count
             score += 30
-            reasons.append(f"Fachanwalt für {area.name_de}" if area.specialist_title else f"Specialised in {area.name.lower()}")
+            reasons.append(f"Fachanwalt für {area.name_de} (confirmed)")
         if ct.id in lp.case_types:
             score += 25
             reasons.append(f"Regularly handles {ct.label.lower()} cases")

@@ -6,6 +6,7 @@ app_name = "lawyers"
 urlpatterns = [
     path("", views.inbox, name="inbox"),
     path("profile/", views.profile, name="profile"),
+    path("verification/", views.verification, name="verification"),
     path("cases/<uuid:case_id>/", views.case_file, name="case"),
     path("cases/<uuid:case_id>/decide/", views.decide, name="decide"),
     path("cases/<uuid:case_id>/conflict-check/", views.clear_conflict, name="clear_conflict"),

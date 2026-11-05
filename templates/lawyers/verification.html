@@ -1,0 +1,96 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Verification{% endblock %}
+{% block content %}
+<div class="flex flex-col gap-1">
+  <h1 class="font-serif text-3xl font-semibold">Verification</h1>
+  <p class="text-muted-foreground">People only see verified lawyers. We check your entry in the federal lawyer directory and confirm that this account belongs to you.</p>
+</div>
+
+{% if lp.is_verified %}
+<section class="card bg-success-soft flex flex-col gap-2 p-5">
+  <h2 class="flex items-center gap-2 font-semibold">{% icon 'badge-check' 'size-5' %} Verified until {{ v.valid_until|date:"j M Y" }}</h2>
+  <p class="text-sm">Admission confirmed in the federal lawyer directory{% if lp.admitted_since %}, admitted since {{ lp.admitted_since|date:"Y" }} ({{ lp.years_admitted }} years){% endif %}.
+    {% if lp.recheck_due %}<strong>Your yearly re-check is due soon.</strong> We will look at the directory again; you don't need to do anything.{% endif %}</p>
+  {% if titles_waiting %}<p class="text-sm"><strong>Not yet confirmed:</strong> {% for a in titles_waiting %}Fachanwalt für {{ a.name_de }}{% if not forloop.last %}, {% endif %}{% endfor %}. Until we find it in the directory, it is not shown and does not count in matching.</p>{% endif %}
+</section>
+{% elif lp.verification == 'rejected' %}
+<section class="card bg-danger-soft p-5 text-sm"><h2 class="font-semibold">Not verified</h2>
+  <p>{{ v.decision_note|default:"We could not confirm your admission." }} Write to us if you think this is a mistake.</p></section>
+{% endif %}
+
+<ol class="flex flex-col gap-4">
+  {# Step 1 #}
+  <li class="card flex flex-col gap-4 p-5">
+    <div class="flex items-start justify-between gap-3">
+      <h2 class="font-semibold">1. Your entry in the federal lawyer directory</h2>
+      {% if v.directory_ok %}{% badge 'ok' 'Checked' %}{% elif v.claimed_at %}{% badge 'check' 'Sent, we are checking' %}{% else %}{% badge 'missing' 'To do' %}{% endif %}
+    </div>
+    <p class="text-muted-foreground text-sm">Write it exactly as in the Bundesweites Amtliches Anwaltsverzeichnis, so we can find you. We confirm your admission date, chamber and specialist titles there.</p>
+    {% if v.directory_ok %}
+      <dl class="grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
+        <div><dt class="text-muted-foreground text-xs">Admitted</dt><dd>{{ v.admitted_on|date:"j M Y" }}</dd></div>
+        <div><dt class="text-muted-foreground text-xs">Chamber</dt><dd>{{ v.chamber }}</dd></div>
+        <div><dt class="text-muted-foreground text-xs">Specialist titles found</dt><dd>{{ v.confirmed_title_names|join:", "|default:"None" }}</dd></div>
+      </dl>
+    {% else %}
+    <form method="post" class="grid grid-cols-1 gap-4 sm:grid-cols-2" novalidate>{% csrf_token %}<input type="hidden" name="action" value="details">
+      {% include "partials/field.html" with field=claim_form.claimed_name %}
+      {% include "partials/field.html" with field=claim_form.claimed_chamber %}
+      {% include "partials/field.html" with field=claim_form.claimed_admitted_on %}
+      {% include "partials/field.html" with field=claim_form.claimed_address %}
+      <div class="sm:col-span-2"><button class="btn btn-primary" type="submit">{% if v.claimed_at %}Update details{% else %}Send details{% endif %}</button></div>
+    </form>
+    {% endif %}
+  </li>
+
+  {# Step 2 #}
+  <li class="card flex flex-col gap-4 p-5">
+    <div class="flex items-start justify-between gap-3">
+      <h2 class="font-semibold">2. Confirm it's you</h2>
+      {% if v.contact_ok %}{% badge 'ok' 'Confirmed' %}{% elif v.code_pending %}{% badge 'check' 'Code sent' %}{% else %}{% badge 'missing' 'After step 1' %}{% endif %}
+    </div>
+    <p class="text-muted-foreground text-sm">We send a one-time code to a contact listed for you in the directory: your beA mailbox, firm email, firm phone or firm address. Only the real lawyer can receive it.</p>
+    {% if v.code_pending %}
+    <p class="text-sm">Sent via: <strong>{{ v.get_contact_channel_display }}</strong>, on {{ v.code_sent_at|date:"j M Y" }}. The code is valid for 21 days.</p>
+    <form method="post" class="flex flex-wrap items-end gap-2">{% csrf_token %}<input type="hidden" name="action" value="code">
+      <div class="flex flex-col gap-1"><label for="code" class="label">Code</label>
+        <input id="code" name="code" maxlength="12" autocomplete="off" required placeholder="ABCD-2345" class="w-44 rounded-lg border border-input bg-card px-3 py-2 font-mono uppercase tracking-widest"></div>
+      <button class="btn btn-primary" type="submit">Confirm</button>
+    </form>
+    {% elif v.contact_ok %}
+    <p class="text-sm">Confirmed on {{ v.contact_confirmed_at|date:"j M Y" }} (sent to the {{ v.get_contact_channel_display }}).</p>
+    {% endif %}
+  </li>
+
+  {# Step 3 #}
+  <li class="card flex flex-col gap-4 p-5">
+    <div class="flex items-start justify-between gap-3">
+      <h2 class="font-semibold">3. Documents <span class="text-muted-foreground font-normal">(optional, makes it faster)</span></h2>
+      {% if v.documents.exists %}{% badge 'ok' v.documents.count|stringformat:"d"|add:" uploaded" %}{% endif %}
+    </div>
+    <p class="text-muted-foreground text-sm">For example your lawyer ID card (Anwaltsausweis) or your Fachanwalt certificate. Files are encrypted, only an admin can open them, and they are deleted 30 days after the decision. We keep only a fingerprint.</p>
+    {% if v.documents.exists %}
+    <ul class="flex flex-col divide-y divide-border text-sm">{% for d in v.documents.all %}
+      <li class="flex flex-wrap items-center justify-between gap-2 py-2"><span>{{ d.get_kind_display }} · <span class="text-muted-foreground">{{ d.filename }}</span>{% if d.delete_after %} · <span class="text-muted-foreground text-xs">deleted on {{ d.delete_after|date:"j M Y" }}</span>{% endif %}</span>
+        <form method="post">{% csrf_token %}<input type="hidden" name="action" value="remove"><input type="hidden" name="doc" value="{{ d.pk }}"><button class="btn btn-ghost btn-sm" type="submit">{% icon 'trash-2' %} Remove</button></form></li>
+    {% endfor %}</ul>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data" class="flex flex-wrap items-end gap-2">{% csrf_token %}<input type="hidden" name="action" value="upload">
+      <div class="flex flex-col gap-1"><label for="kind" class="label">What is it?</label>
+        <select id="kind" name="kind" class="rounded-lg border border-input bg-card px-3 py-2 text-sm">{% for value, label in doc_kinds %}<option value="{{ value }}">{{ label }}</option>{% endfor %}</select></div>
+      <input type="file" name="file" accept=".pdf,.png,.jpg,.jpeg" class="rounded-lg border border-input bg-card px-3 py-2 text-sm">
+      <button class="btn btn-outline" type="submit">{% icon 'upload' %} Upload</button>
+    </form>
+    <p class="help">PDF, PNG or JPG, up to 5 MB.</p>
+  </li>
+</ol>
+
+<section class="card flex flex-col gap-2 p-5 text-sm">
+  <h2 class="font-semibold">What people will see about you</h2>
+  <ul class="list-disc pl-5">
+    <li><strong>Checked by AI Advocate:</strong> admission and its date, chamber, specialist titles found in the directory.</li>
+    <li><strong>Self-declared</strong> (clearly marked): case types you handle, about how many cases a year, profile text.</li>
+    <li><strong>Measured here:</strong> cases accepted on AI Advocate and your typical reply time.</li>
+  </ul>
+</section>
+{% endblock %}

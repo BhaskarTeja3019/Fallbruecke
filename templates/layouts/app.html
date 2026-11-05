@@ -15,6 +15,7 @@
       {% elif user.is_lawyer %}
         <a class="nav-link {% if p == '/lawyer/' or '/lawyer/cases' in p %}nav-active{% endif %}" href="{% url 'lawyers:inbox' %}">{% icon 'inbox' %} Case inbox</a>
         <a class="nav-link {% if '/profile' in p %}nav-active{% endif %}" href="{% url 'lawyers:profile' %}">{% icon 'user-round' %} Profile and matching</a>
+        <a class="nav-link {% if '/lawyer/verification' in p %}nav-active{% endif %}" href="{% url 'lawyers:verification' %}">{% icon 'badge-check' %} Verification{% if not user.lawyer.is_verified %}<span class="bg-highlight ml-auto size-2 rounded-full" aria-label="Not verified yet"></span>{% endif %}</a>
       {% elif user.is_platform_admin %}
         <a class="nav-link {% if p == '/console/' %}nav-active{% endif %}" href="{% url 'console:overview' %}">{% icon 'activity' %} Overview</a>
         <a class="nav-link {% if '/console/lawyers' in p %}nav-active{% endif %}" href="{% url 'console:lawyers' %}">{% icon 'badge-check' %} Lawyer verification</a>

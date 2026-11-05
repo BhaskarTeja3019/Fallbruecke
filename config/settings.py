@@ -128,6 +128,9 @@ PASSWORD_HASHERS = [
     "django.contrib.auth.hashers.ScryptPasswordHasher",
 ]
 
+# Federal lawyer directory (Bundesweites Amtliches Anwaltsverzeichnis), used by admins to check lawyers by hand.
+LAWYER_DIRECTORY_URL = env("LAWYER_DIRECTORY_URL", "https://www.bea-brak.de/bravsearch/")
+
 # One-time invite / set-password links stay valid for 7 days.
 PASSWORD_RESET_TIMEOUT = 7 * 24 * 3600
 

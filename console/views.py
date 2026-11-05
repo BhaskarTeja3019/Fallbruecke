@@ -1,6 +1,7 @@
 """Admin console: metadata, verification, review queues and the audit log. No case content."""
 import os
 
+from django import forms
 from django.conf import settings
 from django.contrib import messages
 from django.core.management import call_command
@@ -60,24 +61,98 @@ def ai_test(request):
 @admin_only
 @require_GET
 def lawyers(request):
-    return render(request, "console/lawyers.html", {"profiles": LawyerProfile.objects.select_related("user").order_by("verification", "user__full_name")})
+    return render(request, "console/lawyers.html", {"profiles": LawyerProfile.objects.select_related("user", "vcheck").order_by("verification", "user__full_name")})
 
 
 @admin_only
 @require_POST
 def verify_lawyer(request, pk):
+    """Decision. "Verify" only works once both checks are recorded on the lawyer's verification page."""
+    from lawyers import verification as vf
+
     lp = get_object_or_404(LawyerProfile, pk=pk)
     decision = request.POST.get("decision")
-    if decision == "verify":
-        lp.verification, lp.verified_at = LawyerProfile.Verification.VERIFIED, timezone.now()
-    elif decision == "reject":
-        lp.verification, lp.verified_at = LawyerProfile.Verification.REJECTED, None
-    else:
-        return redirect("console:lawyers")
-    lp.save()
-    record(f"lawyer.{decision}", request.user, lp, note="Checked against the federal lawyer directory (BRAK)")
+    try:
+        vf.decide(lp, request.user, decision, request.POST.get("note", ""))
+    except vf.VerificationError as exc:
+        messages.error(request, str(exc))
+        return redirect("console:lawyer_check", pk=lp.pk)
     messages.success(request, f"{lp.user.full_name}: {lp.get_verification_display()}.")
     return redirect("console:lawyers")
+
+
+_INPUT = "w-full rounded-lg border border-input bg-card px-3 py-2"
+
+
+class DirectoryForm(forms.Form):
+    admitted_on = forms.DateField(label="Admission date in the directory", widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date", "class": _INPUT}))
+    chamber = forms.CharField(max_length=80, label="Chamber in the directory", widget=forms.TextInput(attrs={"class": _INPUT}))
+    titles = forms.MultipleChoiceField(required=False, label="Specialist titles shown in the directory",
+                                    choices=[(a.code, f"Fachanwalt für {a.name_de}") for a in AREAS.values() if a.specialist_title],
+                                    widget=forms.CheckboxSelectMultiple)
+    no_restrictions = forms.BooleanField(required=False, label="No ban on practising, withdrawal or revocation is shown")
+    note = forms.CharField(max_length=240, required=False, label="Note (what you checked)",
+                        widget=forms.TextInput(attrs={"class": _INPUT,
+                                                   "placeholder": "Directory entry found; name and firm address match"}))
+
+
+@admin_only
+def lawyer_check(request, pk):
+    from lawyers import verification as vf
+    from lawyers.models import Verification
+
+    lp = get_object_or_404(LawyerProfile.objects.select_related("user"), pk=pk)
+    v = vf.for_profile(lp)
+    vf.purge_documents()
+    action = request.POST.get("action") if request.method == "POST" else None
+    new_code = None
+    form = DirectoryForm(initial={"admitted_on": v.admitted_on or v.claimed_admitted_on, "chamber": v.chamber or v.claimed_chamber,
+                                  "titles": v.confirmed_titles if v.directory_checked_at else lp.specialist_titles,
+                                  "no_restrictions": v.no_restrictions, "note": v.directory_note})
+    if action == "directory":
+        form = DirectoryForm(request.POST)
+        if form.is_valid():
+            d = form.cleaned_data
+            try:
+                vf.record_directory(lp, request.user, d["admitted_on"], d["chamber"], d["titles"], d["no_restrictions"], d["note"])
+                if not d["no_restrictions"]:
+                    messages.error(request, "Saved. Without confirming there is no ban or revocation, the lawyer cannot be verified.")
+                else:
+                    messages.success(request, "Directory check saved.")
+                return redirect("console:lawyer_check", pk=lp.pk)
+            except vf.VerificationError as exc:
+                form.add_error("admitted_on", str(exc))
+    elif action == "code":
+        try:
+            new_code = vf.issue_code(lp, request.user, request.POST.get("channel", ""))
+            v.refresh_from_db()
+        except vf.VerificationError as exc:
+            messages.error(request, str(exc))
+    elif action == "recheck":
+        vf.start_recheck(lp, request.user)
+        messages.info(request, "Re-check started. Check the directory again and save.")
+        return redirect("console:lawyer_check", pk=lp.pk)
+    elif request.method not in ("GET", "POST"):
+        return HttpResponse(status=405)
+    return render(request, "console/lawyer_check.html", {
+        "lp": lp, "v": v, "form": form, "new_code": new_code, "channels": Verification.Channel.choices,
+        "directory_url": settings.LAWYER_DIRECTORY_URL,
+    })
+
+
+@admin_only
+@require_GET
+def lawyer_document(request, pk, doc_id):
+    from lawyers import verification as vf
+    from lawyers.models import VerificationDocument
+
+    doc = get_object_or_404(VerificationDocument.objects.select_related("verification__profile"), pk=doc_id, verification__profile_id=pk)
+    record("lawyer.verification_document_viewed", request.user, doc.verification.profile, kind=doc.kind, sha256=doc.sha256)
+    resp = HttpResponse(vf.document_bytes(doc), content_type=doc.content_type)
+    resp["Content-Disposition"] = f'attachment; filename="{doc.filename}"'
+    resp["Content-Security-Policy"] = "sandbox; default-src 'none'"
+    resp["Cache-Control"] = "no-store"
+    return resp
 
 
 @admin_only
