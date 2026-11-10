@@ -69,6 +69,19 @@ Sample letters to upload are in `samples/` (PDF and TXT).
 
 ---
 
+## Working in Cursor
+
+Open the folder `C:\Users\bhask\Projects\ai-advocate-py\ai-advocate-py` in Cursor (File → Open Folder).
+
+- **Terminal:** View → Terminal (`` Ctrl+` ``). It opens in PowerShell with the virtual environment active.
+- **Run buttons:** `Ctrl+Shift+P` → **Tasks: Run Task** → Run server, Run tests, Update database (migrate),
+  Reset demo data, Install packages, Build CSS. `Ctrl+Shift+B` starts the server.
+- **Debugging:** Run and Debug (`Ctrl+Shift+D`) → **Django: run server**, then click left of a line number to set a breakpoint.
+- **Cursor's AI** follows the project rules in `.cursor/rules/ai-advocate.mdc` (legal limits, security, style).
+- **Git:** Source Control (`Ctrl+Shift+G`) shows changes; commit there. Never commit `.env` or `instance/` (already ignored).
+
+---
+
 ## Run the AI agents locally (Ollama, offline)
 
 Without AI everything works on built-in rules. To switch on the AI agents **on your own computer** (nothing leaves it):

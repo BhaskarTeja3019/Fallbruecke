@@ -1,0 +1,11 @@
+{
+  // Run and Debug (Ctrl+Shift+D) -> "Django: run server" lets you set breakpoints.
+  "version": "0.2.0",
+  "configurations": [
+    { "name": "Django: run server", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}\\manage.py",
+      "args": ["runserver", "--noreload"], "django": true, "justMyCode": true,
+      "python": "${workspaceFolder}\\..\\.venv\\Scripts\\python.exe" },
+    { "name": "Django: run tests", "type": "debugpy", "request": "launch", "program": "${workspaceFolder}\\manage.py",
+      "args": ["test"], "django": true, "python": "${workspaceFolder}\\..\\.venv\\Scripts\\python.exe" }
+  ]
+}

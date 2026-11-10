@@ -1,0 +1,41 @@
+---
+description: AI Advocate project rules (always apply)
+alwaysApply: true
+---
+# AI Advocate: rules for working on this codebase
+
+## What it is
+A German legal-tech platform. People prepare their case (employment, tenancy, family) and choose a verified lawyer.
+The AI only organises facts; it never gives legal advice. Django 5.2 + HTMX, Tailwind v4 (compiled to static/css/app.css),
+SQLite locally (PostgreSQL via DATABASE_URL). Windows + PowerShell; the virtual environment is at `..\.venv`.
+
+## Commands (run from this folder)
+- Start: `python manage.py runserver`  ·  Tests: `python manage.py test` (all must pass before a commit)
+- After model changes: `python manage.py makemigrations` then `python manage.py migrate`
+- Demo data: `python manage.py seed_demo --reset` (deletes all data, including uploads)
+- CSS: if you add Tailwind classes that are not used anywhere yet, rebuild with the "Build CSS" task.
+
+## Hard rules
+- Legal (RDG): never write code or text that gives legal advice or predicts outcomes. People see plain topics, never legal
+  case-type labels; legal labels and statute citations are for lawyers only. The reviewer agent (agents/reviewer.py) must
+  run on every AI text shown to a person.
+- Deadlines come from fixed rules in legal/deadlines.py, never from an AI model.
+- Data: only invented demo data until the legal opinion and DPIA are done. DEMO_MODE must never be on in production.
+- Secrets only from the environment (.env). Never commit or share `.env` or the `instance/` folder (keys, database, evidence).
+- Case content is encrypted per case (cases/crypto.py); lawyer documents and reports with the master key. Never store
+  personal data unencrypted, never log it, never send it to a cloud AI except via intelligence/llm.py, which pseudonymises
+  and enforces AI_ALLOW_REMOTE + AI_REMOTE_HOSTS. Lawyer licence documents never go to a cloud AI.
+- Access is deny-by-default (cases/access.py, core/decorators.py role_required). Every new view needs a role check and
+  every sensitive read or write an audit record (audit.models.record).
+- AI output is kept only when backed by exact quotes from the source (see agents/reader.py, lawyers/doccheck.py).
+- Lawyer verification: "Verified" requires both the directory check and the contact code (lawyers/verification.py).
+  Only directory-confirmed Fachanwalt titles count in matching.
+- Strict CSP: no inline <script> or style="" attributes; put JS in static/js/app.js.
+- Every change gets tests in the app's tests.py.
+
+## Style
+- Plain, short English in the UI. Calm professional design: IBM Plex, navy + one warm accent, lucide icons from static/icons.
+- Templates extend layouts/app.html (signed in) or layouts/plain.html. Reuse partials/field.html and the {% badge %} / {% icon %} tags.
+
+## Commits
+Author: `Bhaskar Teja Vankala <tech@prodwiseai.com>`. Short summary line, then what changed and why.

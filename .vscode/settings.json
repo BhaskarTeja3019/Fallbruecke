@@ -1,0 +1,24 @@
+{
+  // The virtual environment lives one folder up: ...\ai-advocate-py\.venv
+  "python.defaultInterpreterPath": "${workspaceFolder}\\..\\.venv\\Scripts\\python.exe",
+  "python.terminal.activateEnvironment": true,
+  "terminal.integrated.defaultProfile.windows": "PowerShell",
+  "python.testing.unittestEnabled": false,
+  "python.testing.pytestEnabled": false,
+  "files.associations": {
+    "**/templates/**/*.html": "django-html"
+  },
+  "emmet.includeLanguages": { "django-html": "html" },
+  "files.exclude": {
+    "**/__pycache__": true,
+    "**/*.pyc": true
+  },
+  "search.exclude": {
+    "static/js/htmx.min.js": true,
+    "static/css/app.css": true,
+    "instance/**": true
+  },
+  "files.eol": "\n",
+  "editor.formatOnSave": false,
+  "[python]": { "editor.rulers": [140], "editor.tabSize": 4 }
+}
