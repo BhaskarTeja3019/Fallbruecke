@@ -1,8 +1,10 @@
 ---
-description: AI Advocate project rules (always apply)
+description: Fallbrücke (AI Advocate) project rules (always apply)
 alwaysApply: true
 ---
-# AI Advocate: rules for working on this codebase
+# Fallbrücke: rules for working on this codebase
+
+The product is called **Fallbrücke** (formerly "AI Advocate"; folder names still say ai-advocate). Use the logo files in static/brand/; never redraw the logo.
 
 ## What it is
 A German legal-tech platform. People prepare their case (employment, tenancy, family) and choose a verified lawyer.

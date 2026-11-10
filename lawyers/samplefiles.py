@@ -2,7 +2,7 @@
 import io
 
 
-def text_pdf(lines: list[str], producer: str = "AI Advocate sample") -> bytes:
+def text_pdf(lines: list[str], producer: str = "Fallbrücke sample") -> bytes:
     """A minimal one-page PDF with a real text layer (Helvetica)."""
     def esc(s):
         return s.replace("\\", "\\\\").replace("(", "\\(").replace(")", "\\)")

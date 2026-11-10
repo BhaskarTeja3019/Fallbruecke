@@ -56,7 +56,7 @@
       </div>
       {% with lw=m.lawyer v=m.lawyer.verification_check %}
       <dl class="grid grid-cols-1 gap-3 rounded-lg border p-3 text-sm sm:grid-cols-3">
-        <div class="flex flex-col gap-1"><dt class="text-muted-foreground flex items-center gap-1 text-xs font-semibold">{% icon 'badge-check' 'size-3.5' %} Checked by AI Advocate</dt>
+        <div class="flex flex-col gap-1"><dt class="text-muted-foreground flex items-center gap-1 text-xs font-semibold">{% icon 'badge-check' 'size-3.5' %} Checked by Fallbrücke</dt>
           <dd>Admitted lawyer{% if v.chamber %}, {{ v.chamber }} bar{% endif %}</dd>
           {% if lw.admitted_since %}<dd>Since {{ lw.admitted_since|date:"Y" }} ({{ lw.years_admitted }} years)</dd>{% endif %}
           {% for t in v.confirmed_title_names %}{% if t %}<dd>{{ t }}</dd>{% endif %}{% endfor %}
@@ -65,7 +65,7 @@
           {% if lw.cases_per_year %}<dd>About {{ lw.cases_per_year }} cases a year</dd>{% endif %}
           {% if not lw.admitted_since %}<dd>{{ lw.years_experience }} years as a lawyer</dd>{% endif %}
           <dd>{% if lw.case_type_labels %}{{ lw.case_type_labels|slice:":3"|join:", " }}{% else %}{{ lw.area_names|join:", " }}{% endif %}</dd></div>
-        <div class="flex flex-col gap-1"><dt class="text-muted-foreground text-xs font-semibold">On AI Advocate</dt>
+        <div class="flex flex-col gap-1"><dt class="text-muted-foreground text-xs font-semibold">On Fallbrücke</dt>
           <dd>{{ lw.cases_accepted_here }} case{{ lw.cases_accepted_here|pluralize }} accepted</dd>
           <dd>Usually replies within {{ lw.typical_response_hours }} h</dd></div>
       </dl>

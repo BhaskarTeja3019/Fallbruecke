@@ -1,7 +1,5 @@
-{% load ui %}<a href="{% url 'core:landing' %}" class="flex items-center gap-2.5">
-  <span class="bg-highlight text-highlight-foreground flex size-8 items-center justify-center rounded-lg">{% icon 'scale' 'size-[18px]' %}</span>
-  <span class="flex flex-col leading-tight">
-    <span class="font-serif text-base font-semibold {% if inverted %}text-sidebar-foreground{% endif %}">AI Advocate</span>
-    {% if sub %}<span class="text-[11px] {% if inverted %}text-sidebar-muted{% else %}text-muted-foreground{% endif %}">{{ sub }}</span>{% endif %}
-  </span>
+{% load static %}<a href="{% url 'core:landing' %}" class="flex flex-col gap-1" aria-label="Fallbrücke home">
+  {% if inverted %}<img src="{% static 'brand/fallbruecke-logo-dark.svg' %}" alt="Fallbrücke" class="h-8 w-auto">
+  {% else %}<img src="{% static 'brand/fallbruecke-logo.svg' %}" alt="Fallbrücke" class="h-8 w-auto dark:hidden"><img src="{% static 'brand/fallbruecke-logo-dark.svg' %}" alt="Fallbrücke" class="hidden h-8 w-auto dark:block">{% endif %}
+  {% if sub %}<span class="pl-[2px] text-[11px] {% if inverted %}text-sidebar-muted{% else %}text-muted-foreground{% endif %}">{{ sub }}</span>{% endif %}
 </a>

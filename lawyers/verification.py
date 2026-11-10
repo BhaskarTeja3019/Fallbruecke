@@ -120,9 +120,9 @@ def confirm_code(lp: LawyerProfile, actor, code: str) -> str | None:
     if not v or not v.code_pending:
         return "There is no code waiting for you yet."
     if v.code_sent_at < timezone.now() - timedelta(days=CODE_DAYS):
-        return "This code has expired. Ask the AI Advocate team for a new one."
+        return "This code has expired. Ask the Fallbrücke team for a new one."
     if v.code_attempts >= CODE_ATTEMPTS:
-        return "Too many wrong tries. Ask the AI Advocate team for a new code."
+        return "Too many wrong tries. Ask the Fallbrücke team for a new code."
     if not hmac.compare_digest(v.code_hash, _hash(code or "")):
         v.code_attempts += 1
         v.save(update_fields=["code_attempts"])

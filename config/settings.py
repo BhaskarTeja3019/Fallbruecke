@@ -1,5 +1,5 @@
 """
-AI Advocate settings.
+Fallbrücke settings.
 
 Everything secret or environment-specific comes from environment variables (or a .env file).
 Local development works without any setup: missing keys are generated once and stored in

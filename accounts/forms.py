@@ -22,7 +22,7 @@ class RegisterForm(forms.Form):
                                help_text="At least 10 characters. Not a common password.")
     password2 = forms.CharField(label="Repeat password", widget=forms.PasswordInput(attrs={"class": INPUT, "autocomplete": "new-password"}))
     accept_notice = forms.BooleanField(
-        label="I have read the privacy notice. I understand that AI Advocate organises my case and does not give legal advice.",
+        label="I have read the privacy notice. I understand that Fallbrücke organises my case and does not give legal advice.",
         widget=forms.CheckboxInput(attrs={"class": CHECK}),
     )
 

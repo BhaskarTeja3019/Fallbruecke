@@ -59,7 +59,7 @@
       <div class="bg-warning-soft flex flex-col gap-2 rounded-lg p-4">
         <p class="text-sm font-semibold">Code for {{ lp.user.full_name }}, shown only now:</p>
         <code class="font-mono text-2xl tracking-widest">{{ new_code }}</code>
-        <p class="text-xs">Send it to the {{ v.get_contact_channel_display }}. Suggested text: "Your AI Advocate verification code is {{ new_code }}. Enter it under Verification in your account. If you did not sign up, please ignore this message and tell us."</p>
+        <p class="text-xs">Send it to the {{ v.get_contact_channel_display }}. Suggested text: "Your Fallbrücke verification code is {{ new_code }}. Enter it under Verification in your account. If you did not sign up, please ignore this message and tell us."</p>
       </div>
       {% elif v.contact_ok %}
       <p class="text-sm">Confirmed {{ v.contact_confirmed_at|date:"j M Y" }} (sent to the {{ v.get_contact_channel_display }}).</p>

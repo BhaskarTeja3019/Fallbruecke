@@ -55,11 +55,11 @@ POLICY_BY_STAGE = [
 ]
 
 FAQ = [
-    ("Is AI Advocate a law firm? Does it give legal advice?", "No. AI Advocate prepares and organises your case and connects you with a lawyer. Only your lawyer gives legal advice about your situation."),
+    ("Is Fallbrücke a law firm? Does it give legal advice?", "No. Fallbrücke prepares and organises your case and connects you with a lawyer. Only your lawyer gives legal advice about your situation."),
     ("Which problems can I bring?", "Employment, tenancy and family matters are fully supported with guided questions and deadlines. Other areas (66 case types in total) can be sorted and passed to a suitable lawyer with a basic intake."),
     ("How is my lawyer chosen?", "You choose. We show 3 to 5 verified lawyers who handle your type of case, speak your language and have time, ranked by a published formula. Lawyers cannot pay for a better place."),
     ("Who can see my information?", "Only you, until you choose a lawyer and agree to share. Platform staff see technical data and the audit log, not your case content."),
-    ("What does it cost?", "Using AI Advocate is free for the public. Your lawyer's fees are agreed between you and your lawyer. Legal expenses insurance or state legal aid (Beratungshilfe, Prozesskostenhilfe) may cover them."),
+    ("What does it cost?", "Using Fallbrücke is free for the public. Your lawyer's fees are agreed between you and your lawyer. Legal expenses insurance or state legal aid (Beratungshilfe, Prozesskostenhilfe) may cover them."),
     ("Does my story go to an AI company?", "Not by default. The AI assistants run locally on the platform's own machine. A cloud model is used only if switched on, only from an EU provider, and only after names and contact details are removed."),
     ("What if a deadline is very close?", "Urgent deadlines are shown prominently, and only lawyers who reply within 24 hours are shown. Your lawyer confirms every deadline."),
 ]

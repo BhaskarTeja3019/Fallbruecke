@@ -45,7 +45,7 @@ def verify(secret: str, code: str, last_step: int = -1, now: float | None = None
     return None
 
 
-def provisioning_uri(secret: str, account: str, issuer: str = "AI Advocate") -> str:
+def provisioning_uri(secret: str, account: str, issuer: str = "Fallbrücke") -> str:
     return f"otpauth://totp/{quote(issuer)}:{quote(account)}?secret={secret}&issuer={quote(issuer)}&digits={DIGITS}&period={STEP}"
 
 

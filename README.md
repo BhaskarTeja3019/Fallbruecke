@@ -1,4 +1,8 @@
-# AI Advocate — Python version
+# Fallbrücke — Python version
+
+![Fallbrücke – Ihr Fall. Klar vorbereitet.](static/brand/fallbruecke-logo-tagline.png)
+
+*Fallbrücke was called "AI Advocate" during early development; folder and file names still use `ai-advocate`.*
 
 Legal case preparation platform: a person describes their problem and uploads their letter; the platform reads the
 document, sorts the case into one of **66 case types**, asks the right questions, cross-checks the facts, calculates
@@ -66,6 +70,22 @@ On macOS/Linux use `python3` and `source .venv/bin/activate` instead.
 | admin.demo@example.com | Platform admin | Verification, AI review, data requests, audit log |
 
 Sample letters to upload are in `samples/` (PDF and TXT).
+
+---
+
+## Brand
+
+| | |
+| --- | --- |
+| Name | **Fallbrücke** (written `fallbruecke` in web addresses and code) |
+| Tagline | *Ihr Fall. Klar vorbereitet.* |
+| Navy | `#13295A` |
+| Orange | `#F28C1B` |
+| Wordmark font | Montserrat ExtraBold (converted to outlines in the SVG files, so no font is needed) |
+
+Files in `static/brand/`: `fallbruecke-logo.svg` (light backgrounds), `fallbruecke-logo-dark.svg` (dark backgrounds),
+`fallbruecke-logo-tagline(.svg/.png)`, `fallbruecke-mark.svg` (symbol only), `app-icon.svg`, `favicon.svg`, PNG icons
+(16–512 px). The original design is in `brand/original-design.png`; `brand/build_logo.py` rebuilds the SVG files.
 
 ---
 
@@ -142,8 +162,8 @@ Every lawyer needs **two checks** before people can see them. Both are done in *
 Optional: the lawyer uploads their lawyer ID card or Fachanwalt certificate (encrypted, admin-only, every view logged,
 deleted 30 days after the decision). Verification lasts **12 months**; the list shows "Re-check due" 30 days before.
 
-What people see on each lawyer card: **Checked by AI Advocate** (admission, years since admission, confirmed titles, date
-checked), **Self-declared** (cases a year, case types) and **On AI Advocate** (cases accepted, reply time). Only confirmed
+What people see on each lawyer card: **Checked by Fallbrücke** (admission, years since admission, confirmed titles, date
+checked), **Self-declared** (cases a year, case types) and **On Fallbrücke** (cases accepted, reply time). Only confirmed
 specialist titles count in the ranking. The directory has no API for platforms, so the check is done by hand; there is no
 scraping.
 

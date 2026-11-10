@@ -297,7 +297,7 @@ def case_bundle(case: Case, actor) -> dict:
         "story": case.story,
         "deadlines": [d.as_dict() for d in case.deadlines()],
         "summary": (analysis.result if analysis else {}),
-        "note": "Prepared by the client with AI Advocate. AI-generated parts are labelled and are not legal advice. Deadlines must be verified.",
+        "note": "Prepared by the client with Fallbrücke. AI-generated parts are labelled and are not legal advice. Deadlines must be verified.",
     }
     bundle["summary"].pop("blocked", None)
     if mandate and mandate.allows("documents"):

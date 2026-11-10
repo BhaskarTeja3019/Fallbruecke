@@ -222,7 +222,7 @@ def set_password(request, uidb64, token):
     except (User.DoesNotExist, ValueError, TypeError, OverflowError):
         user = None
     if user is None or not default_token_generator.check_token(user, token):
-        messages.error(request, "This link is not valid any more. Ask the AI Advocate team for a new one.")
+        messages.error(request, "This link is not valid any more. Ask the Fallbrücke team for a new one.")
         return redirect("accounts:sign_in")
     if request.user.is_authenticated:
         logout(request)

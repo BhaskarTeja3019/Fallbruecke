@@ -28,7 +28,7 @@
       <p class="eyebrow text-highlight">For people with a legal problem, and the lawyers who help them</p>
       <h1 class="font-serif text-4xl leading-[1.1] font-semibold sm:text-5xl">The right lawyer, a clear case, from the first day.</h1>
       <p class="text-sidebar-muted max-w-xl text-lg leading-relaxed">
-        AI Advocate reads your letter, sorts your case, checks your facts against your documents, keeps your deadlines and evidence safe,
+        Fallbrücke reads your letter, sorts your case, checks your facts against your documents, keeps your deadlines and evidence safe,
         and shows you verified lawyers who fit. Lawyers receive organised, ready-to-work case files instead of scattered first calls.
       </p>
       <div class="flex flex-wrap gap-3">
@@ -43,7 +43,7 @@
       <p class="text-sidebar-muted text-xs">Free for the public. Not legal advice.</p>
     </div>
 
-    <div class="bg-card text-foreground flex flex-col gap-4 rounded-2xl border p-5 shadow-2xl sm:p-6" aria-label="Example of a case in AI Advocate">
+    <div class="bg-card text-foreground flex flex-col gap-4 rounded-2xl border p-5 shadow-2xl sm:p-6" aria-label="Example of a case in Fallbrücke">
       <div class="flex items-center justify-between">
         <span class="text-muted-foreground text-xs font-medium tracking-wide uppercase">Example case</span>
         {% badge 'accepted' 'Lawyer accepted' %}
@@ -81,7 +81,7 @@
     <div class="mb-10 flex max-w-2xl flex-col gap-3">
       <p class="eyebrow text-accent-foreground">What we solve</p>
       <h2 class="font-serif text-3xl leading-tight font-semibold">Legal problems get harder when time, documents and the right lawyer are missing.</h2>
-      <p class="text-muted-foreground leading-relaxed">People often can't find the right lawyer, and lawyers spend hours on cases that arrive incomplete. AI Advocate closes that gap for both sides.</p>
+      <p class="text-muted-foreground leading-relaxed">People often can't find the right lawyer, and lawyers spend hours on cases that arrive incomplete. Fallbrücke closes that gap for both sides.</p>
     </div>
     <h3 class="mb-4 flex items-center gap-2 font-semibold">{% icon 'user-round' 'size-5 text-accent-foreground' %} For people who need legal help</h3>
     <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -119,7 +119,7 @@
     </div>
     <div class="mb-6 flex flex-wrap gap-2">
       <span class="chip bg-accent text-accent-foreground">You</span>
-      <span class="chip bg-secondary text-secondary-foreground">AI Advocate</span>
+      <span class="chip bg-secondary text-secondary-foreground">Fallbrücke</span>
       <span class="chip bg-success-soft text-success">Your lawyer</span>
     </div>
     <ol class="relative flex flex-col gap-4 border-l-2 border-dashed pl-6 sm:pl-8">
@@ -129,7 +129,7 @@
         <div class="card flex flex-col gap-2 p-4 sm:flex-row sm:items-start sm:gap-6 sm:p-5">
           <div class="flex shrink-0 items-center gap-3 sm:w-48 sm:flex-col sm:items-start sm:gap-2">
             <span class="text-muted-foreground font-mono text-sm">Step {{ forloop.counter|stringformat:"02d" }}</span>
-            {% if actor == 'you' %}<span class="chip bg-accent text-accent-foreground">You</span>{% elif actor == 'platform' %}<span class="chip bg-secondary text-secondary-foreground">AI Advocate</span>{% else %}<span class="chip bg-success-soft text-success">Your lawyer</span>{% endif %}
+            {% if actor == 'you' %}<span class="chip bg-accent text-accent-foreground">You</span>{% elif actor == 'platform' %}<span class="chip bg-secondary text-secondary-foreground">Fallbrücke</span>{% else %}<span class="chip bg-success-soft text-success">Your lawyer</span>{% endif %}
           </div>
           <div class="flex flex-col gap-1">
             <h3 class="font-serif text-lg font-semibold">{{ title }}</h3>
@@ -268,7 +268,7 @@
 </section>
 
 <footer class="text-muted-foreground mx-auto flex w-full max-w-6xl flex-col gap-2 px-4 py-8 text-xs leading-relaxed sm:flex-row sm:justify-between">
-  <span>© 2026 AI Advocate · Berlin · <a class="link" href="{% url 'core:privacy_notice' %}">Privacy notice</a></span>
-  <span>AI Advocate prepares cases and connects you with lawyers. It does not give legal advice.</span>
+  <span>© 2026 Fallbrücke · Berlin · <a class="link" href="{% url 'core:privacy_notice' %}">Privacy notice</a></span>
+  <span>Fallbrücke prepares cases and connects you with lawyers. It does not give legal advice.</span>
 </footer>
 {% endblock %}

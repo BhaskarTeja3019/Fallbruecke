@@ -33,7 +33,7 @@
   --muted-foreground: oklch(0.5 0.03 260);
   --accent: oklch(0.95 0.035 80);
   --accent-foreground: oklch(0.42 0.09 65);
-  --highlight: oklch(0.74 0.14 70);
+  --highlight: oklch(0.74 0.165 60); /* brand orange #F28C1B */
   --highlight-foreground: oklch(0.24 0.045 265);
   --destructive: oklch(0.55 0.2 27);
   --success: oklch(0.52 0.12 155);
@@ -63,7 +63,7 @@
   --muted-foreground: oklch(0.72 0.025 260);
   --accent: oklch(0.32 0.05 75);
   --accent-foreground: oklch(0.86 0.1 80);
-  --highlight: oklch(0.78 0.13 75);
+  --highlight: oklch(0.77 0.15 62);
   --highlight-foreground: oklch(0.2 0.04 265);
   --destructive: oklch(0.68 0.17 25);
   --success: oklch(0.75 0.12 155);

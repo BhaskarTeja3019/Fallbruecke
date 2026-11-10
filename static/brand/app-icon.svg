@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Fallbrücke"><title>Fallbrücke</title><rect width="512" height="512" rx="112" fill="#FFFFFF"/><g transform="translate(66,114) scale(0.79)"><g>
+<circle cx="133" cy="40" r="38" fill="#13295A"/>
+<circle cx="372" cy="46" r="36" fill="#F28C1B"/>
+<path d="M2 236 C34 130 140 80 292 82 C190 98 116 150 84 236 Z" fill="#13295A"/>
+<path d="M146 156 C214 92 352 72 422 140 C448 166 464 200 472 236 L394 236 C378 182 334 140 262 132 C218 128 178 138 146 156 Z" fill="#F28C1B"/>
+<path d="M182 160 H298 L342 204 V334 Q342 356 320 356 H182 Q160 356 160 334 V182 Q160 160 182 160 Z" fill="#FFFFFF" stroke="#13295A" stroke-width="15" stroke-linejoin="round"/>
+<path d="M298 162 V192 Q298 206 312 206 H340" fill="none" stroke="#13295A" stroke-width="15" stroke-linejoin="round"/>
+<path d="M198 222 H262 M198 254 H302 M198 286 H238" stroke="#13295A" stroke-width="13" stroke-linecap="round"/>
+<path d="M252 296 L274 318 L312 274" fill="none" stroke="#F28C1B" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
+</g></g></svg>
