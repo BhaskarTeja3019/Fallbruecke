@@ -1,0 +1,33 @@
+{% extends "layouts/plain.html" %}{% load ui %}
+{% block title %}Register your law practice{% endblock %}
+{% block content %}
+<div class="mx-auto max-w-2xl px-4 py-10">
+  <section class="card flex flex-col gap-5 p-6 sm:p-8">
+    <div class="flex flex-col gap-2">
+      <span class="chip w-fit bg-linkedin/10 text-linkedin">{% icon 'linkedin' 'size-3.5' %} Connected to LinkedIn</span>
+      <h1 class="page-title">Almost done</h1>
+      <p class="text-muted-foreground text-sm">Your account will use <span class="text-foreground font-medium">{{ pending.email }}</span>. Add your practice details. Your admission is checked against the federal lawyer directory before anyone can find you.</p>
+    </div>
+    <form method="post" class="flex flex-col gap-4" novalidate>
+      {% csrf_token %}
+      <div class="grid gap-4 sm:grid-cols-2">
+        {% include "partials/field.html" with field=form.full_name %}
+        {% include "partials/field.html" with field=form.preferred_language %}
+        {% include "partials/field.html" with field=form.firm_name %}
+        {% include "partials/field.html" with field=form.city %}
+      </div>
+      <fieldset class="flex flex-col gap-2"><legend class="label mb-2">Areas of law</legend>
+        <div class="checklist grid gap-1.5 text-sm sm:grid-cols-2">{% for cb in form.areas %}<label class="flex items-center gap-2">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+        {% for e in form.areas.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </fieldset>
+      <fieldset class="flex flex-col gap-2"><legend class="label mb-2">Languages you work in</legend>
+        <div class="checklist grid grid-cols-2 gap-1.5 text-sm sm:grid-cols-3">{% for cb in form.languages %}<label class="flex items-center gap-2">{{ cb.tag }} {{ cb.choice_label }}</label>{% endfor %}</div>
+        {% for e in form.languages.errors %}<p class="field-error">{{ e }}</p>{% endfor %}
+      </fieldset>
+      <div class="border-t pt-4">{% include "partials/field.html" with field=form.accept_notice %}
+        <p class="help mt-1"><a class="link" href="{% url 'core:privacy_notice' %}" target="_blank" rel="noopener">Read the privacy notice</a></p></div>
+      <button type="submit" class="btn btn-primary">Create my lawyer account</button>
+    </form>
+  </section>
+</div>
+{% endblock %}

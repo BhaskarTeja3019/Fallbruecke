@@ -203,6 +203,58 @@ name or the German name (`Arbeitsrecht`, `Mietrecht`). Existing accounts are nev
 
 ---
 
+## Plans and billing (lawyers)
+
+People never pay. Lawyers choose a flat monthly plan under **Plan and billing**:
+
+| Plan | Price | Adds |
+|---|---|---|
+| Free | €0 | Verified profile, matching, case inbox, messages, deadlines |
+| Lawyer Pro | €79 / month | AI case brief, open questions, documents to request, draft first message |
+| Kanzlei | €199 / month | Pro for up to 5 lawyers of one firm, one invoice |
+
+- **Never a fee per client, case or contact** (§49b(3) BRAO; BGH IX ZR 89/23). A plan never changes the ranking.
+- **Demo:** Dr. Kessler has Pro, Selin Yilmaz has Kanzlei, Tobias Berger is on Free and sees the Pro lock on the brief.
+  Without Stripe keys, the plan buttons switch plans directly (demo mode only).
+- **Pilot:** `BILLING_PILOT_FREE_PRO=true` gives every lawyer Pro for free.
+
+### Stripe in test mode (optional)
+
+1. Create a free account at https://dashboard.stripe.com and stay in **Test mode** (toggle top right).
+2. **Product catalog → Add product:** "Lawyer Pro", recurring, €79 monthly. Copy the price ID (`price_...`).
+   Do the same for "Kanzlei", €199 monthly.
+3. **Developers → API keys:** copy the **Secret key** (`sk_test_...`).
+4. Put them in `.env`: `STRIPE_SECRET_KEY`, `STRIPE_PRICE_PRO`, `STRIPE_PRICE_KANZLEI`. Restart the server.
+5. Pay with the test card `4242 4242 4242 4242`, any future date, any CVC. Coming back from Stripe activates the plan.
+6. Optional, for cancellations and failed payments: install the Stripe CLI and run
+   `stripe listen --forward-to 127.0.0.1:8000/billing/stripe/webhook/`, then put the `whsec_...` it prints into `STRIPE_WEBHOOK_SECRET`.
+
+Live keys (`sk_live_...`) are refused on purpose until the legal opinion on the price model is done.
+
+## Sign in with LinkedIn (optional)
+
+Lawyers can register and sign in with LinkedIn. Only the LinkedIn member id, name and **confirmed** email are read;
+no LinkedIn token is stored and nothing is posted. Two-factor sign-in still applies, and verification still applies.
+
+1. Go to https://www.linkedin.com/developers/apps → **Create app** (a LinkedIn company page is required; Fallbrücke's or KalpIQ's).
+2. Tab **Products** → request **Sign In with LinkedIn using OpenID Connect**.
+3. Tab **Auth** → copy **Client ID** and **Client Secret**. Under **Authorized redirect URLs** add
+   `http://127.0.0.1:8000/accounts/linkedin/callback/` (and later your real domain).
+4. Put them in `.env` as `LINKEDIN_CLIENT_ID` and `LINKEDIN_CLIENT_SECRET`, restart, and open **Sign in**.
+
+People and existing users can connect LinkedIn under **Sign-in security**.
+
+## AI accuracy test set
+
+`intelligence/evals/dataset.py` holds invented letters and sentences with the right answers. It measures:
+case type, facts read by the rules, facts read by the AI reader (only quote-checked ones), and the advice filter.
+
+- **Admin console → AI accuracy → Run the test set** (with or without the AI model), or in the terminal:
+  `python manage.py ai_accuracy` (add `--no-ai` for rules only, `--min 80` to fail below 80%).
+- **Wrong** is worse than **missed**: a missed fact is asked for, a wrong one could mislead.
+- Add a new case by copying an entry in `dataset.py` and writing down what a careful person would find.
+  Never copy the expected answers from what the system returns.
+
 ## How a case is triangulated
 
 ```
@@ -248,7 +300,7 @@ HSTS preload note.
 python manage.py test
 ```
 
-81 tests: document checker (PDF text, OCR, mismatches, editors, expiry, never to cloud AI), lawyer verification (gates, codes, documents, expiry), lawyer CSV import and invite links, agents (reviewer, quote-checked reading, interview, jobs, rate limit, lawyer brief), cloud AI guard,
+111 tests: plans and billing (feature lock, Kanzlei team, Stripe test-only, signed webhooks), Sign in with LinkedIn (state check, verified email, 2FA still applies, consent before account), AI accuracy test set, document checker (PDF text, OCR, mismatches, editors, expiry, never to cloud AI), lawyer verification (gates, codes, documents, expiry), lawyer CSV import and invite links, agents (reviewer, quote-checked reading, interview, jobs, rate limit, lawyer brief), cloud AI guard,
 two-factor sign-in, idle sign-out, deadline rules (holidays, month ends, fallbacks), catalogue, guardrails, pseudonymisation, upload checks,
 document reading, classification, cross-check, the AI path with a fake AI server (names never sent, advice removed,
 fake citations and categories dropped, fallback to rules), encryption at rest, tamper detection, access control,
@@ -260,14 +312,16 @@ CSRF, sign-in lockout, open-redirect protection, matching filters and the full r
 
 ```
 config/        settings (security, database switch, AI settings), URLs
-accounts/      users with roles (person, lawyer, admin), sign-in with lockout, registration
+accounts/      users with roles (person, lawyer, admin), sign-in with lockout, registration, linkedin.py (Sign in with LinkedIn)
 cases/         cases, evidence, analyses, mandates, messages, consents, data requests
                crypto.py (per-case encryption) · services.py (all writes) · access.py (who sees what)
 lawyers/       lawyer profiles, matching.py (filters + score), lawyer inbox and case file
-console/       admin console: overview, AI status, verification, AI review, data requests, audit log
+console/       admin console: overview, AI status, AI accuracy, verification, AI review, data requests, audit log
+billing/       lawyer plans (plans.py), who has which features (services.py), Stripe test mode (stripe_api.py)
 audit/         hash-chained audit log
 legal/         catalog.py (25 lawyer types, 66 case types) · questions.py · deadlines.py · statutes.py · documents.py
 intelligence/  extract.py (upload checks, PDF text, facts) · classify.py · crosscheck.py · guardrails.py · llm.py · analyse.py
+               evals/ (AI accuracy test set: dataset.py with known answers, runner.py scoring)
 templates/     HTML (Django templates + HTMX)
 static/        compiled CSS, HTMX, fonts, icons — no build step needed
 assets/        Tailwind source (only needed if you change the design)

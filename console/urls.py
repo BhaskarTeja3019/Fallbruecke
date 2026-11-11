@@ -19,6 +19,9 @@ urlpatterns = [
     path("requests/<int:pk>/complete/", views.complete_request, name="complete_request"),
     path("audit/", views.audit, name="audit"),
     path("ai/", views.ai_agents, name="ai"),
+    path("ai/accuracy/", views.accuracy, name="accuracy"),
+    path("ai/accuracy/run/", views.accuracy_run, name="accuracy_run"),
+    path("ai/accuracy/<int:pk>/status/", views.accuracy_status, name="accuracy_status"),
     path("security/", views.security_status, name="security"),
     path("reset-demo/", views.reset_demo, name="reset_demo"),
 ]

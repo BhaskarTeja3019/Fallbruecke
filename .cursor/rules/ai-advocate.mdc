@@ -34,9 +34,13 @@ SQLite locally (PostgreSQL via DATABASE_URL). Windows + PowerShell; the virtual 
   Only directory-confirmed Fachanwalt titles count in matching.
 - Strict CSP: no inline <script> or style="" attributes; put JS in static/js/app.js.
 - Every change gets tests in the app's tests.py.
+- Pricing: flat monthly plans for lawyers only (billing/). Never a fee per client, case or contact (§49b(3) BRAO).
+  A plan must never change the ranking. Stripe test keys only. Gate features with billing.services.has_feature().
+- After changing AI prompts or rules, run `python manage.py ai_accuracy` and do not lower the score.
 
 ## Style
-- Plain, short English in the UI. Calm professional design: IBM Plex, navy + one warm accent, lucide icons from static/icons.
+- Plain, short English in the UI. Brand design: Montserrat headings (font-display), Inter text, navy #13295A + orange #F28C1B,
+  lucide icons from static/icons. Use .page-title, .section-title, .card, .card-link, .stagger for consistent, smooth pages.
 - Templates extend layouts/app.html (signed in) or layouts/plain.html. Reuse partials/field.html and the {% badge %} / {% icon %} tags.
 
 ## Commits

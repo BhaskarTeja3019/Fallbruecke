@@ -278,6 +278,12 @@ def security_status(request):
         ("Audit chain intact", verify_chain()["ok"], "Every write, view and export is chained; tampering breaks the chain."),
         ("Idle sign-out", settings.IDLE_TIMEOUT_MINUTES <= 60, f"After {settings.IDLE_TIMEOUT_MINUTES} minutes without activity."),
         ("Sign-in lockout", settings.LOGIN_MAX_ATTEMPTS <= 10, f"{settings.LOGIN_MAX_ATTEMPTS} failed attempts lock for {settings.LOGIN_LOCKOUT_MINUTES} minutes."),
+        ("Payments in test mode only", not settings.STRIPE_SECRET_KEY or settings.STRIPE_SECRET_KEY.startswith(("sk_test_", "rk_test_")),
+         "Stripe live keys are refused until the legal opinion on the price model is done." if settings.STRIPE_SECRET_KEY else "Stripe is not set up; plans can only be switched in demo mode."),
+        ("Stripe webhook signed", not settings.STRIPE_SECRET_KEY or bool(settings.STRIPE_WEBHOOK_SECRET),
+         "STRIPE_WEBHOOK_SECRET is set, so only events signed by Stripe change plans."),
+        ("LinkedIn sign-in", True, "On: name and confirmed email only, no tokens stored." if settings.LINKEDIN_CLIENT_ID and settings.LINKEDIN_CLIENT_SECRET
+         else "Off (optional). Set LINKEDIN_CLIENT_ID and LINKEDIN_CLIENT_SECRET to switch it on."),
     ]
     return render(request, "console/security.html", {"checks": checks, "passed": sum(1 for c in checks if c[1]), "total": len(checks), "allowed_ai": allowed})
 
@@ -340,3 +346,46 @@ def lawyer_doc_report(request, pk, doc_id):
     lp = get_object_or_404(LawyerProfile, pk=pk)
     d = get_object_or_404(VerificationDocument, pk=doc_id, verification__profile=lp)
     return render(request, "console/_doc_report.html", {"lp": lp, "d": d})
+
+
+# ---------- AI accuracy test set ----------
+
+@admin_only
+@require_GET
+def accuracy(request):
+    from agents.models import EvalRun
+    from intelligence.evals.dataset import ADVICE_SENTENCES, CASES
+
+    runs = list(EvalRun.objects.all()[:10])
+    selected = runs[0] if runs else None
+    if request.GET.get("run"):
+        selected = get_object_or_404(EvalRun, pk=request.GET["run"])
+    return render(request, "console/accuracy.html", {
+        "run": selected, "runs": runs, "n_cases": len(CASES), "n_sentences": len(ADVICE_SENTENCES),
+        "ai_on": llm.llm_enabled(), "model": llm.llm_config().model,
+    })
+
+
+@admin_only
+@require_POST
+def accuracy_run(request):
+    from intelligence.evals import jobs
+
+    use_ai = request.POST.get("use_ai") == "1" and llm.llm_enabled()
+    jobs.start(request.user, use_ai)
+    return redirect("console:accuracy")
+
+
+@admin_only
+@require_GET
+def accuracy_status(request, pk):
+    from agents.models import EvalRun
+
+    run = get_object_or_404(EvalRun, pk=pk)
+    if not run.is_active:
+        resp = HttpResponse(status=204)
+        from django.urls import reverse
+
+        resp["HX-Redirect"] = f"{reverse('console:accuracy')}?run={run.pk}"
+        return resp
+    return render(request, "console/_accuracy_progress.html", {"run": run})

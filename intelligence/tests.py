@@ -1,3 +1,4 @@
+from unittest import mock
 import json
 
 import httpx
@@ -155,3 +156,57 @@ class LlmPipelineTests(TestCase):
     def test_remote_ai_must_use_https(self):
         with self.assertRaises(llm.LlmError):
             llm.chat_completion(llm.llm_config(), [{"role": "user", "content": "x"}])
+
+
+class AccuracyTests(TestCase):
+    def test_rules_run_scores_every_letter(self):
+        from intelligence.evals.dataset import CASES
+        from intelligence.evals.runner import run
+
+        result = run(use_ai=False)
+        s = result["summary"]
+        self.assertEqual(s["cases"], len(CASES))
+        self.assertEqual(len(result["items"]), len(CASES))
+        self.assertIsNone(s["ai"])
+        self.assertGreaterEqual(s["rules"]["score"], 80)
+        self.assertEqual(s["advice"]["recall"], 100)  # every advice sentence must be removed
+
+    def test_judge(self):
+        from intelligence.evals.runner import judge
+
+        self.assertEqual(judge("sender", "Nordwind GmbH", "Nordwind GmbH, Personal"), "correct")
+        self.assertEqual(judge("letter_date", "2026-11-14", "2026-11-15"), "wrong")
+        self.assertEqual(judge("amounts", [9600.0], [9600.0, 12.0]), "correct")
+        self.assertEqual(judge("end_date", "2026-12-31", None), "missed")
+
+    def test_ai_reader_answers_are_scored(self):
+        from intelligence.evals.runner import run
+
+        def fake_read(text, names):
+            # A model that always quotes the first line as sender and gives a wrong date with a real quote
+            first = text.splitlines()[0]
+            return {"sender": {"value": first, "quote": first}}
+
+        with override_settings(AI_PROVIDER="llm"), mock.patch("agents.reader.read_with_ai", side_effect=fake_read):
+            s = run(use_ai=True)["summary"]
+        self.assertIsNotNone(s["ai"])
+        self.assertGreater(s["ai"]["correct"], 0)
+        self.assertGreater(s["ai"]["missed"], 0)
+
+    def test_console_page_and_run(self):
+        from django.test import Client
+
+        from accounts.models import User
+        from agents.models import EvalRun
+
+        admin = User.objects.create_user("a@example.com", "x" * 12, full_name="Admin", role="admin")
+        c = Client()
+        c.force_login(admin)
+        self.assertContains(c.get("/console/ai/accuracy/"), "No runs yet")
+        c.post("/console/ai/accuracy/run/")
+        run = EvalRun.objects.get()
+        self.assertEqual(run.status, EvalRun.Status.DONE)
+        self.assertContains(c.get("/console/ai/accuracy/"), "overall score")
+        person = User.objects.create_user("p@example.com", "x" * 12, full_name="P")
+        c.force_login(person)
+        self.assertEqual(c.get("/console/ai/accuracy/").status_code, 404)

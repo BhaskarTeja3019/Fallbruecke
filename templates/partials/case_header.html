@@ -3,7 +3,7 @@
   <a href="{% url 'cases:dashboard' %}" class="text-muted-foreground flex w-fit items-center gap-1 text-sm hover:text-foreground">{% icon 'arrow-left' %} My cases</a>
   <div class="flex flex-wrap items-start justify-between gap-3">
     <div class="flex min-w-0 flex-col gap-1">
-      <h1 class="font-serif text-2xl font-semibold sm:text-3xl">{{ case.title }}</h1>
+      <h1 class="page-title">{{ case.title }}</h1>
       <div class="flex flex-wrap items-center gap-2 text-sm">
         {% badge case.status case.get_status_display %}
         <span class="chip bg-accent text-accent-foreground">{% icon 'sparkles' 'size-3' %} {{ case.topic }}{% if case.case_type and not case.case_type_confirmed %} (please confirm){% endif %}</span>

@@ -9,7 +9,8 @@ CSP = "; ".join([
     "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
-    "form-action 'self'",
+    # Stripe Checkout and the billing portal are reached by a redirect after a form post.
+    "form-action 'self' https://checkout.stripe.com https://billing.stripe.com",
     "frame-ancestors 'none'",
 ])
 

@@ -41,6 +41,8 @@ class User(AbstractUser):
     totp_secret_enc = models.TextField(blank=True)
     totp_enabled = models.BooleanField(default=False)
     totp_last_step = models.BigIntegerField(default=-1)
+    # LinkedIn's stable member id ("sub" in OpenID Connect). Only the id is stored, never a token.
+    linkedin_sub = models.CharField(max_length=64, null=True, blank=True, unique=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["full_name"]

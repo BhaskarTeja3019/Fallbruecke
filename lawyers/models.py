@@ -38,6 +38,16 @@ class LawyerProfile(models.Model):
     cases_per_year = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Self-declared, about how many cases a year in these areas")
 
     @property
+    def plan(self):
+        from billing.services import effective
+
+        return effective(self)
+
+    @property
+    def plan_label(self):
+        return self.plan.label
+
+    @property
     def verification_check(self):
         try:
             return self.vcheck

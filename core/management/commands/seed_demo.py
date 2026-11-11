@@ -114,6 +114,12 @@ class Command(BaseCommand):
                 elif key == "nowak":  # sent details, waiting for the directory check
                     Verification.objects.create(profile=profiles[key], claimed_name=name, claimed_chamber="Berlin", claimed_admitted_on=admitted,
                                                 claimed_address=f"{firm}, Berlin", claimed_at=timezone.now())
+            # Demo plans: Kessler pays for Pro, Yilmaz has Kanzlei, Berger stays on Free (sees the Pro lock).
+            from billing.models import Subscription
+
+            for key, plan in {"kessler": "pro", "yilmaz": "kanzlei"}.items():
+                Subscription.objects.create(lawyer=profiles[key], plan=plan, source=Subscription.Source.DEMO,
+                                            current_period_end=timezone.now() + timedelta(days=30))
             lena = User.objects.create_user("lena.demo@example.com", PASSWORD, full_name="Lena Fischer", role="client", is_demo=True)
             jonas = User.objects.create_user("jonas.demo@example.com", PASSWORD, full_name="Jonas Weber", role="client", is_demo=True)
             aylin = User.objects.create_user("aylin.demo@example.com", PASSWORD, full_name="Aylin Kaya", role="client", is_demo=True)

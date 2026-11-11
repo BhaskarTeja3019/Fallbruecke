@@ -26,7 +26,7 @@
   <div class="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-12 pb-16 md:grid-cols-[1.15fr_1fr] md:pt-16 md:pb-24">
     <div class="flex flex-col gap-6">
       <p class="eyebrow text-highlight">For people with a legal problem, and the lawyers who help them</p>
-      <h1 class="font-serif text-4xl leading-[1.1] font-semibold sm:text-5xl">The right lawyer, a clear case, from the first day.</h1>
+      <h1 class="font-display text-4xl leading-[1.1] font-bold sm:text-5xl">The right lawyer, a clear case, from the first day.</h1>
       <p class="text-sidebar-muted max-w-xl text-lg leading-relaxed">
         Fallbrücke reads your letter, sorts your case, checks your facts against your documents, keeps your deadlines and evidence safe,
         and shows you verified lawyers who fit. Lawyers receive organised, ready-to-work case files instead of scattered first calls.
@@ -36,9 +36,9 @@
         <a class="btn btn-lg border border-sidebar-accent hover:bg-sidebar-accent" href="{% url 'accounts:register' %}?as=lawyer">I'm a lawyer</a>
       </div>
       <dl class="text-sidebar-muted flex flex-wrap gap-x-8 gap-y-2 text-sm">
-        <div><dt class="sr-only">Lawyer types</dt><dd><span class="text-sidebar-foreground font-serif text-2xl font-semibold">{{ count_areas }}</span> lawyer types</dd></div>
-        <div><dt class="sr-only">Case types</dt><dd><span class="text-sidebar-foreground font-serif text-2xl font-semibold">{{ count_case_types }}</span> case types</dd></div>
-        <div><dt class="sr-only">Fully guided</dt><dd><span class="text-sidebar-foreground font-serif text-2xl font-semibold">3</span> areas fully guided</dd></div>
+        <div><dt class="sr-only">Lawyer types</dt><dd><span class="text-sidebar-foreground font-display text-2xl font-bold">{{ count_areas }}</span> lawyer types</dd></div>
+        <div><dt class="sr-only">Case types</dt><dd><span class="text-sidebar-foreground font-display text-2xl font-bold">{{ count_case_types }}</span> case types</dd></div>
+        <div><dt class="sr-only">Fully guided</dt><dd><span class="text-sidebar-foreground font-display text-2xl font-bold">3</span> areas fully guided</dd></div>
       </dl>
       <p class="text-sidebar-muted text-xs">Free for the public. Not legal advice.</p>
     </div>
@@ -48,7 +48,7 @@
         <span class="text-muted-foreground text-xs font-medium tracking-wide uppercase">Example case</span>
         {% badge 'accepted' 'Lawyer accepted' %}
       </div>
-      <p class="font-serif text-xl font-semibold">Warehouse planning dismissal</p>
+      <p class="font-display text-xl font-bold">Warehouse planning dismissal</p>
       <div class="flex flex-wrap gap-1.5">
         <span class="chip bg-accent text-accent-foreground">{% icon 'sparkles' 'size-3' %} Employment law: dismissal · 93%</span>
         <span class="chip bg-success-soft text-success">{% icon 'check' 'size-3' %} 4 facts match the letter</span>
@@ -60,7 +60,7 @@
           <span class="text-xs font-medium">§4 KSchG</span>
         </div>
         <div class="flex items-baseline justify-between">
-          <span class="font-serif text-2xl font-semibold">Mon, 2 Nov</span>
+          <span class="font-display text-2xl font-bold">Mon, 2 Nov</span>
           <span class="text-warning text-sm font-semibold">6 days left</span>
         </div>
       </div>
@@ -80,7 +80,7 @@
   <div class="mx-auto max-w-6xl px-4 py-16">
     <div class="mb-10 flex max-w-2xl flex-col gap-3">
       <p class="eyebrow text-accent-foreground">What we solve</p>
-      <h2 class="font-serif text-3xl leading-tight font-semibold">Legal problems get harder when time, documents and the right lawyer are missing.</h2>
+      <h2 class="font-display text-3xl leading-tight font-bold">Legal problems get harder when time, documents and the right lawyer are missing.</h2>
       <p class="text-muted-foreground leading-relaxed">People often can't find the right lawyer, and lawyers spend hours on cases that arrive incomplete. Fallbrücke closes that gap for both sides.</p>
     </div>
     <h3 class="mb-4 flex items-center gap-2 font-semibold">{% icon 'user-round' 'size-5 text-accent-foreground' %} For people who need legal help</h3>
@@ -88,7 +88,7 @@
       {% for ic, problem, help in people_problems %}
       <div class="card flex flex-col gap-3 p-5">
         <span class="bg-accent text-accent-foreground inline-flex size-9 items-center justify-center rounded-lg">{% icon ic 'size-[18px]' %}</span>
-        <h4 class="font-serif text-lg font-semibold">{{ problem }}</h4>
+        <h4 class="font-display text-lg font-bold">{{ problem }}</h4>
         <p class="text-muted-foreground text-sm leading-relaxed"><span class="text-foreground font-medium">How we help: </span>{{ help }}</p>
       </div>
       {% endfor %}
@@ -98,7 +98,7 @@
       {% for ic, problem, help in firm_problems %}
       <div class="card flex flex-col gap-3 p-5">
         <span class="bg-secondary text-secondary-foreground inline-flex size-9 items-center justify-center rounded-lg">{% icon ic 'size-[18px]' %}</span>
-        <h4 class="font-serif text-lg font-semibold">{{ problem }}</h4>
+        <h4 class="font-display text-lg font-bold">{{ problem }}</h4>
         <p class="text-muted-foreground text-sm leading-relaxed"><span class="text-foreground font-medium">How we help: </span>{{ help }}</p>
       </div>
       {% endfor %}
@@ -114,7 +114,7 @@
   <div class="mx-auto max-w-6xl px-4 py-16">
     <div class="mb-10 flex max-w-2xl flex-col gap-3">
       <p class="eyebrow text-accent-foreground">How it works</p>
-      <h2 class="font-serif text-3xl leading-tight font-semibold">One workflow, from your letter to the right lawyer.</h2>
+      <h2 class="font-display text-3xl leading-tight font-bold">One workflow, from your letter to the right lawyer.</h2>
       <p class="text-muted-foreground leading-relaxed">Three sources are checked against each other: what you tell us, what your documents say, and what the legal rules require. You stay in control at every step.</p>
     </div>
     <div class="mb-6 flex flex-wrap gap-2">
@@ -132,7 +132,7 @@
             {% if actor == 'you' %}<span class="chip bg-accent text-accent-foreground">You</span>{% elif actor == 'platform' %}<span class="chip bg-secondary text-secondary-foreground">Fallbrücke</span>{% else %}<span class="chip bg-success-soft text-success">Your lawyer</span>{% endif %}
           </div>
           <div class="flex flex-col gap-1">
-            <h3 class="font-serif text-lg font-semibold">{{ title }}</h3>
+            <h3 class="font-display text-lg font-bold">{{ title }}</h3>
             <p class="text-muted-foreground text-sm leading-relaxed">{{ body }}</p>
           </div>
         </div>
@@ -146,7 +146,7 @@
   <div class="mx-auto max-w-6xl px-4 py-16">
     <div class="mb-10 flex max-w-2xl flex-col gap-3">
       <p class="eyebrow text-accent-foreground">Areas of law</p>
-      <h2 class="font-serif text-3xl leading-tight font-semibold">Three areas fully guided today. {{ count_case_types }} case types recognised.</h2>
+      <h2 class="font-display text-3xl leading-tight font-bold">Three areas fully guided today. {{ count_case_types }} case types recognised.</h2>
       <p class="text-muted-foreground leading-relaxed">Employment, tenancy and family matters get guided questions and deadline calculation. Other matters are recognised and passed to a suitable lawyer with a basic intake.</p>
     </div>
     <div class="grid gap-5 md:grid-cols-3">
@@ -157,7 +157,7 @@
           {% badge 'ok' status %}
         </div>
         <div>
-          <h3 class="font-serif text-xl font-semibold">{{ area.name }}</h3>
+          <h3 class="font-display text-xl font-bold">{{ area.name }}</h3>
           <p class="text-muted-foreground text-xs">{{ area.name_de }}</p>
         </div>
         <ul class="text-muted-foreground flex flex-col gap-2 text-sm">
@@ -180,7 +180,7 @@
     <div class="card flex flex-col gap-5 rounded-2xl p-6 sm:p-8">
       <span class="bg-accent text-accent-foreground inline-flex size-11 items-center justify-center rounded-xl">{% icon 'user-round' 'size-5' %}</span>
       <div class="flex flex-col gap-2">
-        <h2 class="font-serif text-2xl font-semibold">For the public</h2>
+        <h2 class="font-display text-2xl font-bold">For the public</h2>
         <p class="text-muted-foreground">Free to use. Clear steps, in your language, from day one.</p>
       </div>
       <ul class="flex flex-col gap-2.5 text-sm">
@@ -196,7 +196,7 @@
     <div class="card flex flex-col gap-5 rounded-2xl p-6 sm:p-8">
       <span class="bg-secondary text-secondary-foreground inline-flex size-11 items-center justify-center rounded-xl">{% icon 'briefcase' 'size-5' %}</span>
       <div class="flex flex-col gap-2">
-        <h2 class="font-serif text-2xl font-semibold">For law firms</h2>
+        <h2 class="font-display text-2xl font-bold">For law firms</h2>
         <p class="text-muted-foreground">Well-prepared clients, less unpaid intake time.</p>
       </div>
       <ul class="flex flex-col gap-2.5 text-sm">
@@ -216,7 +216,7 @@
   <div class="mx-auto max-w-6xl px-4 py-16">
     <div class="mb-10 flex max-w-2xl flex-col gap-3">
       <p class="eyebrow text-accent-foreground">Privacy and law</p>
-      <h2 class="font-serif text-3xl leading-tight font-semibold">How your data and the law are handled in every case.</h2>
+      <h2 class="font-display text-3xl leading-tight font-bold">How your data and the law are handled in every case.</h2>
       <p class="text-muted-foreground leading-relaxed">The same rules apply to every case, at every stage.</p>
     </div>
     <div class="card overflow-hidden">
@@ -241,7 +241,7 @@
   <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1fr_1.6fr]">
     <div class="flex flex-col gap-3">
       <p class="eyebrow text-accent-foreground">Questions</p>
-      <h2 class="font-serif text-3xl leading-tight font-semibold">What people ask before they start.</h2>
+      <h2 class="font-display text-3xl leading-tight font-bold">What people ask before they start.</h2>
     </div>
     <div class="card divide-y px-5">
       {% for q, a in faq %}
@@ -257,7 +257,7 @@
 <section class="bg-sidebar text-sidebar-foreground">
   <div class="mx-auto flex max-w-6xl flex-col items-start gap-6 px-4 py-14 md:flex-row md:items-center md:justify-between">
     <div class="flex flex-col gap-2">
-      <h2 class="font-serif text-3xl font-semibold">Facing a legal problem?</h2>
+      <h2 class="font-display text-3xl font-bold">Facing a legal problem?</h2>
       <p class="text-sidebar-muted">Start your case today. Deadlines start running earlier than most people think.</p>
     </div>
     <div class="flex flex-wrap gap-3">

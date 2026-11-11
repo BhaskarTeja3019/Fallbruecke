@@ -3,7 +3,7 @@
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-4">
   <div class="flex flex-col gap-1">
-    <h1 class="font-serif text-3xl font-semibold">Case inbox</h1>
+    <h1 class="page-title">Case inbox</h1>
     <p class="text-muted-foreground">{{ lp.firm_name }} · sorted by the nearest deadline.</p>
   </div>
   <div class="flex flex-wrap gap-2">
@@ -17,16 +17,16 @@
 {% endif %}
 
 <section class="flex flex-col gap-3">
-  <h2 class="font-serif text-xl font-semibold">New requests <span class="text-muted-foreground text-base">({{ requested|length }})</span></h2>
+  <h2 class="font-display text-xl font-bold">New requests <span class="text-muted-foreground text-base">({{ requested|length }})</span></h2>
   {% include "lawyers/_rows.html" with rows=requested empty="No new requests." %}
 </section>
 <section class="flex flex-col gap-3">
-  <h2 class="font-serif text-xl font-semibold">Active mandates <span class="text-muted-foreground text-base">({{ active|length }})</span></h2>
+  <h2 class="font-display text-xl font-bold">Active mandates <span class="text-muted-foreground text-base">({{ active|length }})</span></h2>
   {% include "lawyers/_rows.html" with rows=active empty="No active mandates." %}
 </section>
 {% if closed %}
 <section class="flex flex-col gap-3">
-  <h2 class="font-serif text-xl font-semibold">Recently closed</h2>
+  <h2 class="font-display text-xl font-bold">Recently closed</h2>
   {% include "lawyers/_rows.html" with rows=closed empty="" %}
 </section>
 {% endif %}

@@ -117,6 +117,15 @@ def _lawyer_mandate(user, case_id):
 @require_POST
 def brief(request, case_id):
     case, _ = _lawyer_mandate(request.user, case_id)
+    from billing.services import has_feature
+
+    if not has_feature(request.user, "ai_brief"):
+        messages.info(request, "The AI case brief is part of Lawyer Pro. Your plan never changes your ranking.")
+        if request.headers.get("HX-Request"):
+            resp = HttpResponse(status=204)
+            resp["HX-Redirect"] = reverse("billing:plan")
+            return resp
+        return redirect("billing:plan")
     try:
         job = jobs.start(case, AgentJob.Kind.LAWYER_BRIEF, request.user)
     except jobs.TooManyJobs as exc:

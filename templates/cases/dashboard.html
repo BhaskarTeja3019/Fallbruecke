@@ -3,18 +3,18 @@
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-4">
   <div class="flex flex-col gap-1">
-    <h1 class="font-serif text-3xl font-semibold">Hello, {{ user.full_name }}</h1>
+    <h1 class="page-title">Hello, {{ user.full_name }}</h1>
     <p class="text-muted-foreground">Your cases, deadlines and lawyers in one place.</p>
   </div>
   <a class="btn btn-highlight" href="{% url 'cases:new' %}">{% icon 'plus' %} Start a new case</a>
 </div>
 {% if rows %}
-<div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+<div class="stagger grid grid-cols-1 gap-4 md:grid-cols-2">
   {% for r in rows %}
-  <a href="{% url 'cases:overview' r.case.pk %}" class="card flex min-w-0 flex-col gap-4 p-5 transition-colors hover:border-highlight">
+  <a href="{% url 'cases:overview' r.case.pk %}" class="card card-link flex min-w-0 flex-col gap-4 p-5">
     <div class="flex items-start justify-between gap-3">
       <div class="flex min-w-0 flex-col gap-1">
-        <h2 class="truncate font-serif text-lg font-semibold">{{ r.case.title }}</h2>
+        <h2 class="truncate font-display text-lg font-bold">{{ r.case.title }}</h2>
         <p class="text-muted-foreground text-sm">{{ r.case.topic }}</p>
       </div>
       {% badge r.case.status r.case.get_status_display %}
@@ -39,7 +39,7 @@
 {% else %}
 <div class="card flex flex-col items-center gap-3 p-10 text-center">
   {% icon 'file-text' 'size-10 text-muted-foreground' %}
-  <h2 class="font-serif text-xl font-semibold">No cases yet</h2>
+  <h2 class="font-display text-xl font-bold">No cases yet</h2>
   <p class="text-muted-foreground max-w-md text-sm">Tell us what happened and upload the letter you received. We sort your case, calculate your deadlines and show you lawyers who fit.</p>
   <a class="btn btn-highlight" href="{% url 'cases:new' %}">{% icon 'plus' %} Start a new case</a>
 </div>

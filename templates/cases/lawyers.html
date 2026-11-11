@@ -9,7 +9,7 @@
     <div class="flex items-center gap-3">
       <span class="bg-secondary flex size-11 items-center justify-center rounded-full text-sm font-semibold">{{ mandate.lawyer.user.initials }}</span>
       <div class="flex flex-col">
-        <span class="font-serif text-lg font-semibold">{{ mandate.lawyer.user.full_name }}</span>
+        <span class="font-display text-lg font-bold">{{ mandate.lawyer.user.full_name }}</span>
         <span class="text-muted-foreground text-sm">{{ mandate.lawyer.firm_name }} · {{ mandate.lawyer.city }}</span>
       </div>
     </div>
@@ -27,7 +27,7 @@
 <div class="card p-6 text-sm">This case is closed.</div>
 {% elif case.status != 'confirmed' %}
 <div class="card flex flex-col items-start gap-3 p-6">
-  <h2 class="font-serif text-lg font-semibold">Confirm your summary first</h2>
+  <h2 class="font-display text-lg font-bold">Confirm your summary first</h2>
   <p class="text-muted-foreground text-sm">Lawyers are matched to the type of case you confirm. Nothing is shared before you choose.</p>
   <a class="btn btn-highlight" href="{% url 'cases:summary' case.pk %}">Go to summary {% icon 'arrow-right' %}</a>
 </div>
@@ -35,7 +35,7 @@
 <div class="grid gap-6 lg:grid-cols-[1.7fr_1fr]">
   <section class="flex flex-col gap-4">
     <div class="flex flex-col gap-1">
-      <h2 class="font-serif text-xl font-semibold">Lawyers for: {{ case.topic }}</h2>
+      <h2 class="font-display text-xl font-bold">Lawyers for: {{ case.topic }}</h2>
       <p class="text-muted-foreground text-sm">{{ matches|length }} of {{ info.total_considered }} verified lawyers work in this field{% if info.languages %} and speak {{ info.languages|join:" or " }}{% endif %}.{% if info.very_urgent %} Your deadline is very close, so only lawyers who reply within 24 hours are shown.{% endif %}</p>
     </div>
     {% for m in matches %}
@@ -44,7 +44,7 @@
         <div class="flex items-center gap-3">
           <span class="bg-secondary flex size-11 items-center justify-center rounded-full text-sm font-semibold">{{ m.lawyer.user.initials }}</span>
           <div class="flex flex-col">
-            <span class="font-serif text-lg font-semibold">{{ m.lawyer.user.full_name }}</span>
+            <span class="font-display text-lg font-bold">{{ m.lawyer.user.full_name }}</span>
             <span class="text-muted-foreground text-sm">{{ m.lawyer.firm_name }} · {{ m.lawyer.city }}{% if m.lawyer.district %}, {{ m.lawyer.district }}{% endif %}</span>
           </div>
         </div>

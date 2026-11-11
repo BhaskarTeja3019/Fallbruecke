@@ -1,0 +1,111 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Plan and billing{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div class="flex flex-col gap-1">
+    <h1 class="page-title">Plan and billing</h1>
+    <p class="text-muted-foreground">Flat monthly prices. Never a fee per client or case. Your plan never changes your ranking.</p>
+  </div>
+  <div class="card flex items-center gap-3 px-4 py-3">
+    <span class="bg-highlight text-highlight-foreground flex size-9 items-center justify-center rounded-full">{% icon 'credit-card' %}</span>
+    <div class="flex flex-col">
+      <span class="text-muted-foreground text-xs">Your plan</span>
+      <span class="font-display font-bold">{{ eff.label }}{% if eff.how == 'team' %} <span class="text-muted-foreground text-xs font-normal">via {{ team_owner.full_name }}</span>{% endif %}</span>
+    </div>
+  </div>
+</div>
+
+{% if pilot %}
+<div class="bg-success-soft border-success/40 flex gap-3 rounded-xl border p-4 text-sm" role="note">
+  {% icon 'circle-check' 'size-5 text-success mt-0.5' %}
+  <p><span class="font-semibold">Pilot phase:</span> all Lawyer Pro features are free for you. Nothing will be charged, and you will be asked before any paid plan starts.</p>
+</div>
+{% elif sub.status == 'past_due' %}
+<div class="bg-danger-soft border-destructive/40 flex gap-3 rounded-xl border p-4 text-sm" role="alert">
+  {% icon 'circle-alert' 'size-5 text-destructive mt-0.5' %}
+  <p><span class="font-semibold">The last payment failed.</span> Update your payment method under “Manage billing” to keep the Pro features.</p>
+</div>
+{% elif sub.cancel_at_period_end and sub.current_period_end %}
+<div class="bg-warning-soft border-warning/40 flex gap-3 rounded-xl border p-4 text-sm" role="note">
+  {% icon 'info' 'size-5 text-warning mt-0.5' %}
+  <p>Your plan is cancelled and ends on <span class="font-semibold">{{ sub.current_period_end|date:"d M Y" }}</span>. After that you are on Free.</p>
+</div>
+{% endif %}
+
+<div class="stagger grid gap-4 lg:grid-cols-3">
+  {% for p in plans %}
+  {% with current=eff.plan.code %}
+  <section class="card relative flex flex-col gap-5 p-6 {% if p.code == 'pro' %}ring-highlight ring-2{% endif %}">
+    {% if p.code == 'pro' %}<span class="chip bg-highlight text-highlight-foreground absolute -top-3 left-6">Recommended</span>{% endif %}
+    <div class="flex flex-col gap-1">
+      <h2 class="section-title">{{ p.name }}</h2>
+      <p class="text-muted-foreground text-sm">{{ p.tagline }}</p>
+    </div>
+    <p class="flex items-baseline gap-1"><span class="stat">€{{ p.price_eur }}</span><span class="text-muted-foreground text-sm">{% if p.is_paid %}/ month, plus VAT{% else %}forever{% endif %}</span></p>
+    <ul class="flex flex-1 flex-col gap-2 text-sm">
+      {% for f in p.feature_list %}<li class="flex gap-2">{% icon 'check' 'size-4 text-success mt-0.5' %}<span>{{ f }}</span></li>{% endfor %}
+      {% if p.seats > 1 %}<li class="flex gap-2">{% icon 'users' 'size-4 text-success mt-0.5' %}<span>Up to {{ p.seats }} lawyers</span></li>{% endif %}
+    </ul>
+    {% if p.code == current and eff.how != 'pilot' %}
+      <span class="btn btn-outline pointer-events-none">{% icon 'circle-check' 'size-4 text-success' %} Your plan</span>
+    {% elif pilot %}
+      <span class="btn btn-outline pointer-events-none opacity-70">{% if p.is_paid %}Free during the pilot{% else %}Included{% endif %}</span>
+    {% elif eff.how == 'team' %}
+      <span class="help text-center">Your firm's Kanzlei plan covers you.</span>
+    {% elif p.is_paid %}
+      <form method="post" action="{% url 'billing:checkout' %}">{% csrf_token %}
+        <input type="hidden" name="plan" value="{{ p.code }}">
+        <button class="btn {% if p.code == 'pro' %}btn-highlight{% else %}btn-primary{% endif %} w-full" type="submit">{% icon 'sparkles' %} {% if stripe_ready %}Choose {{ p.name }}{% elif DEMO_MODE %}Switch to {{ p.name }} (demo){% else %}Choose {{ p.name }}{% endif %}</button>
+      </form>
+    {% else %}
+      <form method="post" action="{% url 'billing:downgrade' %}">{% csrf_token %}
+        <button class="btn btn-outline w-full" type="submit">Switch to Free</button>
+      </form>
+    {% endif %}
+  </section>
+  {% endwith %}
+  {% endfor %}
+</div>
+
+<div class="grid gap-6 lg:grid-cols-2">
+  <section class="card flex flex-col gap-3 p-5">
+    <h2 class="section-title">Billing</h2>
+    {% if stripe_ready %}
+      <p class="text-sm">Payments run through Stripe <span class="chip bg-accent text-accent-foreground">test mode</span>. Invoices, VAT number and payment method are managed there.</p>
+      {% if sub.stripe_customer_id %}
+      <form method="post" action="{% url 'billing:portal' %}">{% csrf_token %}<button class="btn btn-outline w-fit" type="submit">{% icon 'settings' %} Manage billing and invoices</button></form>
+      {% endif %}
+      {% if sub.current_period_end and not sub.cancel_at_period_end %}<p class="help">Renews on {{ sub.current_period_end|date:"d M Y" }}. Cancel at any time; it stays active until then.</p>{% endif %}
+    {% else %}
+      <p class="text-muted-foreground text-sm">{{ stripe_status }}{% if DEMO_MODE %} In this demo, the buttons above switch plans without any payment.{% endif %}</p>
+    {% endif %}
+  </section>
+  <section class="card flex flex-col gap-3 p-5">
+    <h2 class="section-title">Why flat prices</h2>
+    <p class="text-muted-foreground text-sm leading-relaxed">German professional rules do not allow lawyers to pay for being given clients (§49b(3) BRAO; BGH IX ZR 89/23). So Fallbrücke never charges per client, per case or per contact, and the order in which lawyers are shown follows the published formula only.</p>
+  </section>
+</div>
+
+{% if sub.plan == 'kanzlei' and eff.how == 'own' %}
+<section id="team" class="card flex scroll-mt-6 flex-col gap-4 p-5">
+  <div class="flex flex-col gap-1">
+    <h2 class="section-title">Your firm on this plan</h2>
+    <p class="text-muted-foreground text-sm">Add colleagues who already have a lawyer account. Up to {{ eff.plan.seats }} lawyers including you.</p>
+  </div>
+  <ul class="divide-y rounded-lg border">
+    <li class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"><span class="font-medium">{{ user.full_name }} <span class="text-muted-foreground font-normal">(you)</span></span><span class="chip bg-muted">Owner</span></li>
+    {% for m in members %}
+    <li class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
+      <span class="flex min-w-0 flex-col"><span class="font-medium">{{ m.user.full_name }}</span><span class="text-muted-foreground truncate text-xs">{{ m.user.email }}</span></span>
+      <form method="post" action="{% url 'billing:team' %}">{% csrf_token %}<button class="btn btn-ghost btn-sm" name="remove" value="{{ m.pk }}" type="submit">{% icon 'x' %} Remove</button></form>
+    </li>
+    {% endfor %}
+  </ul>
+  <form method="post" action="{% url 'billing:team' %}" class="flex flex-col gap-2 sm:flex-row">{% csrf_token %}
+    <label for="team-email" class="sr-only">Colleague's email</label>
+    <input id="team-email" type="email" name="email" required placeholder="colleague@kanzlei.de" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm shadow-xs focus:outline-none focus:ring-2 focus:ring-ring/50">
+    <button class="btn btn-primary shrink-0" type="submit">{% icon 'plus' %} Add colleague</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

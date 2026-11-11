@@ -8,9 +8,16 @@
         <a class="tab {% if role == 'client' %}tab-active{% endif %}" href="{% url 'accounts:register' %}">{% icon 'user-round' %} I need legal help</a>
         <a class="tab {% if role == 'lawyer' %}tab-active{% endif %}" href="{% url 'accounts:register' %}?as=lawyer">{% icon 'briefcase' %} I'm a lawyer</a>
       </div>
-      <h1 class="font-serif text-2xl font-semibold">{% if role == 'lawyer' %}Register your law practice{% else %}Create your free account{% endif %}</h1>
+      <h1 class="page-title">{% if role == 'lawyer' %}Register your law practice{% else %}Create your free account{% endif %}</h1>
       {% if role == 'lawyer' %}<p class="text-muted-foreground text-sm">Your profile is checked against the federal lawyer directory before anyone can find you.</p>{% endif %}
     </div>
+    {% if role == 'lawyer' and LINKEDIN_ENABLED %}
+    <div class="flex flex-col gap-3">
+      <a class="btn btn-outline w-full border-linkedin/40 hover:border-linkedin" href="{% url 'accounts:linkedin_start' %}?mode=lawyer">{% icon 'linkedin' 'size-4 text-linkedin' %} Register with LinkedIn</a>
+      <p class="help text-center">Faster: we take your name and confirmed email from LinkedIn. No password needed. Verification still applies.</p>
+      <div class="text-muted-foreground flex items-center gap-3 text-xs"><span class="h-px flex-1 bg-border"></span>or with email and password<span class="h-px flex-1 bg-border"></span></div>
+    </div>
+    {% endif %}
     <form method="post" class="flex flex-col gap-4" novalidate>
       {% csrf_token %}
       <input type="hidden" name="role" value="{{ role }}">

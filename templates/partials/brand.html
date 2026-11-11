@@ -1,4 +1,4 @@
-{% load static %}<a href="{% url 'core:landing' %}" class="flex flex-col gap-1" aria-label="Fallbrücke home">
+{% load static %}<a href="{% url 'core:landing' %}" class="group flex flex-col gap-1 rounded-md transition-opacity duration-200 hover:opacity-90" aria-label="Fallbrücke home">
   {% if inverted %}<img src="{% static 'brand/fallbruecke-logo-dark.svg' %}" alt="Fallbrücke" class="h-8 w-auto">
   {% else %}<img src="{% static 'brand/fallbruecke-logo.svg' %}" alt="Fallbrücke" class="h-8 w-auto dark:hidden"><img src="{% static 'brand/fallbruecke-logo-dark.svg' %}" alt="Fallbrücke" class="hidden h-8 w-auto dark:block">{% endif %}
   {% if sub %}<span class="pl-[2px] text-[11px] {% if inverted %}text-sidebar-muted{% else %}text-muted-foreground{% endif %}">{{ sub }}</span>{% endif %}

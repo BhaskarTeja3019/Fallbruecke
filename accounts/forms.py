@@ -59,3 +59,15 @@ class RegisterForm(forms.Form):
                 if not data.get(field):
                     self.add_error(field, "Required for law firms.")
         return data
+
+
+class LinkedInLawyerForm(forms.Form):
+    """Lawyer registration after LinkedIn: no password (LinkedIn is the sign-in), firm details required."""
+
+    full_name = forms.CharField(max_length=120, widget=forms.TextInput(attrs={"class": INPUT, "autocomplete": "name"}))
+    preferred_language = forms.ChoiceField(choices=list(LANGUAGES.items()), initial="de", widget=forms.Select(attrs={"class": INPUT}))
+    firm_name = forms.CharField(max_length=160, widget=forms.TextInput(attrs={"class": INPUT}))
+    city = forms.CharField(max_length=80, initial="Berlin", widget=forms.TextInput(attrs={"class": INPUT}))
+    areas = forms.MultipleChoiceField(choices=[(a.code, a.name) for a in AREAS.values()], widget=forms.CheckboxSelectMultiple(attrs={"class": CHECK}))
+    languages = forms.MultipleChoiceField(choices=list(LANGUAGES.items()), widget=forms.CheckboxSelectMultiple(attrs={"class": CHECK}))
+    accept_notice = RegisterForm.base_fields["accept_notice"]

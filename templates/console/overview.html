@@ -2,17 +2,17 @@
 {% block title %}Admin overview{% endblock %}
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-4">
-  <div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Overview</h1>
+  <div class="flex flex-col gap-1"><h1 class="page-title">Overview</h1>
     <p class="text-muted-foreground">Metadata only. Admins cannot read case content.</p></div>
   {% if DEMO_MODE %}
   <form method="post" action="{% url 'console:reset_demo' %}">{% csrf_token %}<button class="btn btn-outline btn-sm" type="submit">{% icon 'refresh-cw' %} Reset demo data</button></form>
   {% endif %}
 </div>
-<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">Cases</span><span class="font-serif text-3xl font-semibold">{{ stats.cases }}</span><span class="help">{{ stats.people }} people</span></div>
-  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">Verified lawyers</span><span class="font-serif text-3xl font-semibold">{{ stats.lawyers }}</span><a class="help link" href="{% url 'console:lawyers' %}">{{ stats.pending_lawyers }} waiting for verification</a></div>
-  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">AI review queue</span><span class="font-serif text-3xl font-semibold">{{ stats.review }}</span><a class="help link" href="{% url 'console:ai_review' %}">Open queue</a></div>
-  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">Open data requests</span><span class="font-serif text-3xl font-semibold">{{ stats.open_requests }}</span><a class="help link" href="{% url 'console:requests' %}">Reply within one month</a></div>
+<div class="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">Cases</span><span class="stat">{{ stats.cases }}</span><span class="help">{{ stats.people }} people</span></div>
+  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">Verified lawyers</span><span class="stat">{{ stats.lawyers }}</span><a class="help link" href="{% url 'console:lawyers' %}">{{ stats.pending_lawyers }} waiting for verification</a></div>
+  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">AI review queue</span><span class="stat">{{ stats.review }}</span><a class="help link" href="{% url 'console:ai_review' %}">Open queue</a></div>
+  <div class="card flex flex-col gap-1 p-5"><span class="text-muted-foreground text-sm">Open data requests</span><span class="stat">{{ stats.open_requests }}</span><a class="help link" href="{% url 'console:requests' %}">Reply within one month</a></div>
 </div>
 <div class="grid gap-6 lg:grid-cols-2">
   <section class="card flex flex-col gap-4 p-5">

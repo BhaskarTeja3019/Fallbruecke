@@ -130,6 +130,9 @@ class JobTests(TestCase):
     def test_lawyer_brief_needs_conflict_check(self):
         u = User.objects.create_user("l@example.com", "x" * 12, full_name="Lara Lawyer", role="lawyer")
         lp = LawyerProfile.objects.create(user=u, firm_name="F", areas=["employment"], languages=["en"], verification="verified")
+        from billing.models import Subscription
+
+        Subscription.objects.create(lawyer=lp, plan="pro")  # the brief is a Lawyer Pro feature
         jobs.start(self.case, AgentJob.Kind.CASE_PREP, self.user)
         m = services.request_lawyer(Case.objects.get(pk=self.case.pk), self.user, lp, ["summary", "messages"], 80, [])
         c = Client()
@@ -142,6 +145,19 @@ class JobTests(TestCase):
         self.assertIn("Dear Paula Person", job.result["draft_message"])
         r = c.get(f"/lawyer/cases/{self.case.pk}/", **H)
         self.assertContains(r, "Draft first message to the client")
+
+    def test_brief_is_locked_on_the_free_plan(self):
+        u = User.objects.create_user("f@example.com", "x" * 12, full_name="Fritz Free", role="lawyer")
+        lp = LawyerProfile.objects.create(user=u, firm_name="F", areas=["employment"], languages=["en"], verification="verified")
+        jobs.start(self.case, AgentJob.Kind.CASE_PREP, self.user)
+        m = services.request_lawyer(Case.objects.get(pk=self.case.pk), self.user, lp, ["summary", "messages"], 80, [])
+        services.clear_conflict(m, u)
+        c = Client()
+        c.force_login(u)
+        r = c.post(f"/lawyer/cases/{self.case.pk}/agents/brief/", **H)
+        self.assertRedirects(r, "/lawyer/plan/", fetch_redirect_response=False)
+        self.assertFalse(AgentJob.objects.filter(kind=AgentJob.Kind.LAWYER_BRIEF).exists())
+        self.assertContains(c.get(f"/lawyer/cases/{self.case.pk}/", **H), "Part of Lawyer Pro")
 
 
 class CloudGuardTests(TestCase):

@@ -4,6 +4,7 @@ urlpatterns = [
     path("", include("core.urls")),
     path("accounts/", include("accounts.urls")),
     path("app/", include("cases.urls")),
+    path("", include("billing.urls")),
     path("lawyer/", include("lawyers.urls")),
     path("console/", include("console.urls")),
     path("", include("agents.urls")),

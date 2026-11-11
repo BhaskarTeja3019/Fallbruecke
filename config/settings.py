@@ -69,6 +69,7 @@ INSTALLED_APPS = [
     "cases",
     "console",
     "agents",
+    "billing",
 ]
 
 MIDDLEWARE = [
@@ -224,6 +225,20 @@ REQUIRE_2FA_ROLES = [r.strip() for r in (env("REQUIRE_2FA_ROLES", "" if DEMO_MOD
 
 # ---------- Sessions: sign out after inactivity ----------
 IDLE_TIMEOUT_MINUTES = int(env("IDLE_TIMEOUT_MINUTES", "30"))
+
+# ---------- Plans and billing (flat monthly fees only: no fee per client, §49b(3) BRAO) ----------
+# Stripe is used in TEST MODE ONLY. Live keys are refused until the legal opinion on the price model is done.
+STRIPE_SECRET_KEY = env("STRIPE_SECRET_KEY", "")
+STRIPE_WEBHOOK_SECRET = env("STRIPE_WEBHOOK_SECRET", "")
+STRIPE_PRICE_PRO = env("STRIPE_PRICE_PRO", "")
+STRIPE_PRICE_KANZLEI = env("STRIPE_PRICE_KANZLEI", "")
+# Pilot phase: every lawyer gets the Pro features free (no payment at all).
+BILLING_PILOT_FREE_PRO = env_bool("BILLING_PILOT_FREE_PRO", False)
+KANZLEI_SEATS = int(env("KANZLEI_SEATS", "5"))
+
+# ---------- Sign in with LinkedIn (OpenID Connect). Off until both values are set. ----------
+LINKEDIN_CLIENT_ID = env("LINKEDIN_CLIENT_ID", "")
+LINKEDIN_CLIENT_SECRET = env("LINKEDIN_CLIENT_SECRET", "")
 
 # Public holidays used for deadline shifting (§193 BGB). Only Berlin is implemented for now.
 HOLIDAY_STATE = "BE"

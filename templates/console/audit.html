@@ -2,7 +2,7 @@
 {% block title %}Audit log{% endblock %}
 {% block content %}
 <div class="flex flex-wrap items-end justify-between gap-4">
-  <div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Audit log</h1>
+  <div class="flex flex-col gap-1"><h1 class="page-title">Audit log</h1>
     <p class="text-muted-foreground">Append-only. Each event contains the hash of the previous one.</p></div>
   <div class="flex items-center gap-2 text-sm">{{ chain.count }} events · {% if chain.ok %}{% badge 'ok' 'Chain intact' %}{% else %}{% badge 'conflict' 'Chain broken' %} at #{{ chain.broken_at }}{% endif %}</div>
 </div>

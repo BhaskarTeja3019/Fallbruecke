@@ -2,7 +2,7 @@
 {% block title %}Sign-in security{% endblock %}
 {% block content %}
 <div class="flex flex-col gap-1">
-  <h1 class="font-serif text-3xl font-semibold">Sign-in security</h1>
+  <h1 class="page-title">Sign-in security</h1>
   <p class="text-muted-foreground">Protect your account with a second step: a code from an authenticator app on your phone.</p>
 </div>
 <section class="card flex max-w-2xl flex-col gap-4 p-6">
@@ -37,4 +37,18 @@
     <form method="post">{% csrf_token %}<input type="hidden" name="action" value="start"><button class="btn btn-primary" type="submit">{% icon 'lock' %} Set up two-factor sign-in</button></form>
   {% endif %}
 </section>
+{% if LINKEDIN_ENABLED or user.linkedin_sub %}
+<section class="card flex max-w-2xl flex-col gap-4 p-6">
+  <div class="flex items-center justify-between gap-3">
+    <h2 class="flex items-center gap-2 font-semibold">{% icon 'linkedin' 'size-5 text-linkedin' %} Sign in with LinkedIn</h2>
+    {% if user.linkedin_sub %}{% badge 'ok' 'Connected' %}{% else %}{% badge 'missing' 'Not connected' %}{% endif %}
+  </div>
+  <p class="text-sm">Fallbrücke only reads your LinkedIn name and confirmed email. Nothing is posted, and no LinkedIn password or token is stored.{% if user.totp_enabled %} Your two-factor code is still asked for.{% endif %}</p>
+  {% if user.linkedin_sub %}
+    <form method="post" action="{% url 'accounts:linkedin_disconnect' %}">{% csrf_token %}<button class="btn btn-outline w-fit" type="submit">Disconnect LinkedIn</button></form>
+  {% else %}
+    <a class="btn btn-outline w-fit" href="{% url 'accounts:linkedin_start' %}?mode=link">{% icon 'linkedin' 'size-4 text-linkedin' %} Connect LinkedIn</a>
+  {% endif %}
+</section>
+{% endif %}
 {% endblock %}

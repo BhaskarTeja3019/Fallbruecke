@@ -1,0 +1,7 @@
+{% load ui %}<div class="card flex items-center gap-4 p-5" hx-get="{% url 'console:accuracy_status' run.pk %}" hx-trigger="every 1500ms" hx-swap="outerHTML" role="status" aria-live="polite">
+  <span class="bg-accent text-accent-foreground flex size-10 items-center justify-center rounded-full">{% icon 'loader-circle' 'size-5 spin' %}</span>
+  <div class="flex flex-col">
+    <p class="font-semibold">Running the test set{% if run.use_ai %} with the AI model{% endif %}…</p>
+    <p class="text-muted-foreground text-sm">{{ run.progress|default:"Starting" }}</p>
+  </div>
+</div>

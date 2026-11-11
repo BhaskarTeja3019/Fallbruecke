@@ -11,7 +11,7 @@
       <span class="chip bg-card/70 border">{{ d.legal_basis }}</span>
     </div>
     <div class="flex flex-wrap items-baseline justify-between gap-x-3">
-      <span class="font-serif text-xl font-semibold">{{ d.date|nice_date }}</span>
+      <span class="font-display text-xl font-bold">{{ d.date|nice_date }}</span>
       {% if d.kind == 'legal' %}<span class="text-sm font-semibold {{ d.urgency|urgency_text }}">{{ d.days_left|days_left }}</span>
       {% elif d.kind == 'earliest' %}<span class="text-muted-foreground text-xs">earliest date</span>
       {% else %}<span class="text-muted-foreground text-xs">guidance</span>{% endif %}

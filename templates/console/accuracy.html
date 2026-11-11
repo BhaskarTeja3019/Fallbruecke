@@ -1,0 +1,125 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}AI accuracy{% endblock %}
+{% block content %}
+<div class="flex flex-wrap items-end justify-between gap-4">
+  <div class="flex flex-col gap-1">
+    <h1 class="page-title">AI accuracy</h1>
+    <p class="text-muted-foreground">{{ n_cases }} invented letters and {{ n_sentences }} test sentences with known answers. Run it after every change to the AI or the rules.</p>
+  </div>
+  <form method="post" action="{% url 'console:accuracy_run' %}" class="flex flex-wrap items-center gap-2" data-busy>{% csrf_token %}
+    {% if ai_on %}
+    <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="use_ai" value="1" checked class="size-4 accent-[var(--primary)]"> Include the AI model ({{ model }})</label>
+    {% endif %}
+    <button class="btn btn-highlight" type="submit"><span class="busy-hide">{% icon 'target' %}</span><span class="busy-show">{% icon 'loader-circle' 'size-4 spin' %}</span> Run the test set</button>
+  </form>
+</div>
+
+{% if not ai_on %}
+<div class="bg-muted/60 flex gap-3 rounded-xl border p-4 text-sm" role="note">
+  {% icon 'info' 'size-5 mt-0.5' %}
+  <p>The AI model is switched off, so only the built-in rules are tested. To test the AI reader too, set <code class="bg-card rounded px-1">AI_PROVIDER=llm</code> in <code class="bg-card rounded px-1">.env</code> and start Ollama.</p>
+</div>
+{% endif %}
+
+{% if run and run.is_active %}
+  {% include "console/_accuracy_progress.html" %}
+{% elif run and run.status == 'failed' %}
+  <div class="bg-danger-soft border-destructive/40 rounded-xl border p-4 text-sm" role="alert">The last run failed: {{ run.error }}</div>
+{% elif run %}
+{% with s=run.summary %}
+<section class="card grid gap-6 p-6 md:grid-cols-[auto_1fr] md:items-center">
+  <div class="flex flex-col items-center gap-1 md:px-6">
+    <span class="font-display text-6xl font-extrabold tracking-tight {% if s.overall >= 90 %}text-success{% elif s.overall >= 70 %}text-warning{% else %}text-destructive{% endif %}">{{ s.overall }}%</span>
+    <span class="text-muted-foreground text-sm">overall score</span>
+  </div>
+  <div class="flex flex-col gap-1 text-sm">
+    <p class="font-semibold">{{ s.provider|capfirst }}</p>
+    <p class="text-muted-foreground">{{ run.finished_at|date:"d M Y, H:i" }} · {{ s.seconds }} seconds · {{ s.cases }} letters{% if run.created_by %} · started by {{ run.created_by.full_name }}{% endif %}</p>
+    {% if s.ai_errors %}<p class="text-destructive">{{ s.ai_errors }} AI request(s) failed. Is the model running?</p>{% endif %}
+  </div>
+</section>
+
+<div class="stagger grid gap-4 sm:grid-cols-2 {% if s.ai %}lg:grid-cols-4{% else %}lg:grid-cols-3{% endif %}">
+  <div class="card flex flex-col gap-2 p-5">
+    <span class="text-muted-foreground text-sm">Case type, first choice</span>
+    <span class="stat">{{ s.case_type.score }}%</span>
+    <progress class="meter" max="100" value="{{ s.case_type.score }}"></progress>
+    <span class="help">Right type in the top two: {{ s.case_type.top2 }}%</span>
+  </div>
+  <div class="card flex flex-col gap-2 p-5">
+    <span class="text-muted-foreground text-sm">Letter facts, rules</span>
+    <span class="stat">{{ s.rules.score }}%</span>
+    <progress class="meter" max="100" value="{{ s.rules.score }}"></progress>
+    <span class="help">{{ s.rules.correct }} right · {{ s.rules.wrong }} wrong · {{ s.rules.missed }} missed</span>
+  </div>
+  {% if s.ai %}
+  <div class="card flex flex-col gap-2 p-5">
+    <span class="text-muted-foreground text-sm">Letter facts, AI reader</span>
+    <span class="stat">{{ s.ai.score|default:"–" }}{% if s.ai.score is not None %}%{% endif %}</span>
+    <progress class="meter" max="100" value="{{ s.ai.score|default:0 }}"></progress>
+    <span class="help {% if s.ai.wrong %}text-destructive{% endif %}">{{ s.ai.correct }} right · <span class="font-semibold">{{ s.ai.wrong }} wrong</span> · {{ s.ai.missed }} missed</span>
+  </div>
+  {% endif %}
+  <div class="card flex flex-col gap-2 p-5">
+    <span class="text-muted-foreground text-sm">Advice filter</span>
+    <span class="stat">{{ s.advice.recall }}%</span>
+    <progress class="meter" max="100" value="{{ s.advice.recall }}"></progress>
+    <span class="help">of advice removed · {{ s.advice.keeps_neutral }}% of neutral sentences kept</span>
+  </div>
+</div>
+
+<section class="card flex flex-col gap-3 p-5">
+  <div class="flex flex-col gap-1">
+    <h2 class="section-title">Letter by letter</h2>
+    <p class="text-muted-foreground text-sm">“Wrong” is worse than “missed”: a missed fact is asked for, a wrong one could mislead.</p>
+  </div>
+  <div class="overflow-x-auto">
+    <table class="table">
+      <thead><tr><th>Letter</th><th>Case type</th><th>Facts (rules)</th>{% if s.ai %}<th>Facts (AI)</th>{% endif %}</tr></thead>
+      <tbody>
+      {% for item in run.items %}
+      <tr>
+        <td><span class="font-medium">{{ item.title }}</span><br><span class="text-muted-foreground font-mono text-xs">{{ item.id }}</span></td>
+        <td class="text-xs">{% if item.case_type.result == 'correct' %}{% badge 'ok' 'Right' %}{% else %}{% badge 'conflict' 'Wrong' %}<br><span class="text-muted-foreground">got {{ item.case_type.found|default:"nothing" }}{% if item.case_type.in_top_two %}, right one 2nd{% endif %}</span>{% endif %}</td>
+        <td class="text-xs"><div class="flex flex-wrap gap-1">{% for f in item.fields %}<span class="chip {% if f.rules_result == 'correct' %}bg-success-soft text-success{% elif f.rules_result == 'wrong' %}bg-danger-soft text-destructive{% else %}bg-muted text-muted-foreground{% endif %}" title="expected {{ f.expected }}, found {{ f.rules|default:'nothing' }}">{{ f.label }}</span>{% endfor %}</div></td>
+        {% if s.ai %}<td class="text-xs"><div class="flex flex-wrap gap-1">{% for f in item.fields %}{% if f.ai_result %}<span class="chip {% if f.ai_result == 'correct' %}bg-success-soft text-success{% elif f.ai_result == 'wrong' %}bg-danger-soft text-destructive{% else %}bg-muted text-muted-foreground{% endif %}" title="expected {{ f.expected }}, found {{ f.ai|default:'nothing' }}">{{ f.label }}</span>{% endif %}{% endfor %}{% if item.ai_error %}<span class="text-destructive">AI error</span>{% endif %}</div></td>{% endif %}
+      </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  <p class="help">Green: right · red: wrong · grey: not found. Hover a fact to see the expected and found value.</p>
+</section>
+
+{% if s.advice.mistakes %}
+<section class="card flex flex-col gap-3 p-5">
+  <h2 class="section-title">Advice filter mistakes</h2>
+  <ul class="flex flex-col gap-2 text-sm">
+    {% for m in s.advice.mistakes %}<li class="flex flex-wrap items-baseline gap-2">{% if m.expected == 'keep' %}{% badge 'check' 'Removed, should keep' %}{% else %}{% badge 'conflict' 'Kept, should remove' %}{% endif %}<span>“{{ m.sentence }}”</span></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endwith %}
+{% else %}
+<div class="text-muted-foreground rounded-xl border border-dashed p-8 text-center text-sm">No runs yet. Click “Run the test set”. With rules only it takes less than a second.</div>
+{% endif %}
+
+{% if runs|length > 1 %}
+<section class="card flex flex-col gap-3 p-5">
+  <h2 class="section-title">Earlier runs</h2>
+  <table class="table">
+    <thead><tr><th>When</th><th>Mode</th><th>Overall</th><th></th></tr></thead>
+    <tbody>
+    {% for r in runs %}
+    <tr>
+      <td>{{ r.created_at|date:"d M Y, H:i" }}</td>
+      <td class="text-xs">{% if r.use_ai %}Rules + AI{% else %}Rules only{% endif %}</td>
+      <td>{% if r.status == 'done' %}<span class="font-semibold">{{ r.summary.overall }}%</span>{% else %}{{ r.get_status_display }}{% endif %}</td>
+      <td class="text-right">{% if r.pk != run.pk %}<a class="btn btn-ghost btn-sm" href="?run={{ r.pk }}">View</a>{% else %}<span class="chip bg-muted">Shown</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endif %}
+{% endblock %}

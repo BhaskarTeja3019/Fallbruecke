@@ -1,16 +1,17 @@
 {% extends "layouts/app.html" %}{% load ui %}
 {% block title %}Lawyer verification{% endblock %}
 {% block content %}
-<div class="flex flex-wrap items-end justify-between gap-3"><div class="flex flex-col gap-1"><h1 class="font-serif text-3xl font-semibold">Lawyer verification</h1>
+<div class="flex flex-wrap items-end justify-between gap-3"><div class="flex flex-col gap-1"><h1 class="page-title">Lawyer verification</h1>
   <p class="text-muted-foreground">Each lawyer needs two checks: their entry in the federal lawyer directory, and a one-time code sent to a contact from that directory.</p></div>
   <a class="btn btn-outline" href="{% url 'console:lawyer_import' %}">{% icon 'upload' %} Import lawyers</a></div>
 <div class="card overflow-hidden"><div class="overflow-x-auto"><table class="table">
-  <thead><tr><th>Lawyer</th><th>Areas and titles</th><th>Languages</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
+  <thead><tr><th>Lawyer</th><th>Areas and titles</th><th>Languages</th><th>Capacity</th><th>Plan</th><th>Status</th><th></th></tr></thead>
   <tbody>{% for lp in profiles %}<tr>
     <td><span class="font-medium">{{ lp.user.full_name }}</span><br><span class="text-muted-foreground text-xs">{{ lp.firm_name }} · {{ lp.city }} · {{ lp.bar_chamber }}</span></td>
     <td class="text-xs">{{ lp.area_names|join:", " }}{% if lp.specialist_titles %}<br><span class="text-muted-foreground">{{ lp.specialist_title_names|join:", " }}</span>{% endif %}</td>
     <td class="text-xs">{{ lp.language_names|join:", " }}</td>
     <td class="text-xs">{{ lp.weekly_capacity }}/week · {{ lp.typical_response_hours }} h</td>
+    <td class="text-xs whitespace-nowrap">{% with pl=lp.plan %}<span class="chip {% if pl.plan.is_paid %}bg-accent text-accent-foreground{% else %}bg-muted{% endif %}">{{ pl.label }}</span>{% endwith %}</td>
     <td>{% badge lp.verification lp.get_verification_display %}{% if lp.recheck_due %}<br>{% badge 'check' 'Re-check due' %}{% elif lp.vcheck.code_pending %}<br><span class="text-muted-foreground text-xs">Code sent</span>{% elif lp.vcheck.claimed_at and lp.verification == 'pending' %}<br><span class="text-muted-foreground text-xs">Details sent</span>{% endif %}</td>
     <td class="text-right whitespace-nowrap"><a class="btn {% if lp.verification == 'verified' and not lp.recheck_due %}btn-ghost{% else %}btn-outline{% endif %} btn-sm" href="{% url 'console:lawyer_check' lp.pk %}">{% icon 'file-search' %} {% if lp.verification == 'verified' %}Details{% else %}Check{% endif %}</a></td>
   </tr>{% endfor %}</tbody></table></div></div>

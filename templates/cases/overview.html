@@ -5,18 +5,18 @@
 <div class="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
   <div class="flex flex-col gap-6">
     {% if next_step and next_step.label == 'Lawyer accepted' %}
-    <div class="card flex items-center gap-3 p-5">{% icon 'clock' 'size-5 text-warning' %}<div class="flex flex-col"><span class="font-serif text-lg font-semibold">Waiting for the lawyer's reply</span><span class="text-muted-foreground text-sm">{{ mandate.lawyer.user.full_name }} usually replies within {{ mandate.lawyer.typical_response_hours }} hours.</span></div></div>
+    <div class="card flex items-center gap-3 p-5">{% icon 'clock' 'size-5 text-warning' %}<div class="flex flex-col"><span class="font-display text-lg font-bold">Waiting for the lawyer's reply</span><span class="text-muted-foreground text-sm">{{ mandate.lawyer.user.full_name }} usually replies within {{ mandate.lawyer.typical_response_hours }} hours.</span></div></div>
     {% elif next_step %}
     <div class="card border-highlight flex flex-wrap items-center justify-between gap-3 p-5">
       <div class="flex flex-col gap-1">
         <span class="eyebrow text-accent-foreground">Next step</span>
-        <span class="font-serif text-lg font-semibold">{{ next_step.label }}</span>
+        <span class="font-display text-lg font-bold">{{ next_step.label }}</span>
       </div>
       <a class="btn btn-highlight" href="{% if next_step.tab == 'facts' %}{% url 'cases:facts' case.pk %}{% elif next_step.tab == 'documents' %}{% url 'cases:documents' case.pk %}{% elif next_step.tab == 'summary' %}{% url 'cases:summary' case.pk %}{% else %}{% url 'cases:lawyers' case.pk %}{% endif %}">Continue {% icon 'arrow-right' %}</a>
     </div>
     {% endif %}
     <section class="flex flex-col gap-3">
-      <h2 class="font-serif text-xl font-semibold">Deadlines</h2>
+      <h2 class="font-display text-xl font-bold">Deadlines</h2>
       {% include "partials/deadline_cards.html" %}
     </section>
   </div>

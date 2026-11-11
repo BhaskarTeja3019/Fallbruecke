@@ -19,7 +19,10 @@
     var t = e.target.closest("[data-sidebar-toggle]");
     if (!t) return;
     var s = document.getElementById("sidebar");
-    if (s) s.classList.toggle("hidden");
+    if (!s) return;
+    var open = s.classList.toggle("hidden") === false;
+    s.classList.toggle("is-open", open);
+    t.setAttribute("aria-expanded", open ? "true" : "false");
   });
 
   // Busy state for slow forms (AI analysis, uploads)
@@ -71,7 +74,10 @@
 (function () {
   function hide() {
     document.querySelectorAll("[data-toast]").forEach(function (el) {
-      window.setTimeout(function () { el.remove(); }, 7000);
+      window.setTimeout(function () {
+        el.classList.add("is-leaving");
+        el.addEventListener("animationend", function () { el.remove(); }, { once: true });
+      }, 6000);
     });
   }
   if (document.readyState !== "loading") hide(); else document.addEventListener("DOMContentLoaded", hide);

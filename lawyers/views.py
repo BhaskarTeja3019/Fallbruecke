@@ -104,11 +104,13 @@ def case_file(request, case_id):
 
 def _brief_ctx(case, user) -> dict:
     from agents.models import AgentJob
+    from billing.services import has_feature
 
+    allowed = has_feature(user, "ai_brief")
     job = case.agent_jobs.filter(kind=AgentJob.Kind.LAWYER_BRIEF, created_by=user).first()
-    if not job:
-        return {"brief_job": None}
-    return {"brief_job": job, "brief": job.result if job.status == AgentJob.Status.DONE else None,
+    if not job or not allowed:
+        return {"brief_job": None, "brief_locked": not allowed}
+    return {"brief_job": job, "brief_locked": False, "brief": job.result if job.status == AgentJob.Status.DONE else None,
             "brief_poll": reverse("agents:brief_job", args=[case.pk, job.pk])}
 
 

@@ -33,7 +33,7 @@
 <div class="grid gap-6 lg:grid-cols-2">
   <form method="post" class="card flex flex-col gap-4 p-5" novalidate>
     {% csrf_token %}<input type="hidden" name="form" value="story">
-    <h2 class="font-serif text-lg font-semibold">Your story</h2>
+    <h2 class="font-display text-lg font-bold">Your story</h2>
     {% include "partials/field.html" with field=story_form.title %}
     {% include "partials/field.html" with field=story_form.story %}
     {% include "partials/field.html" with field=story_form.case_type %}
@@ -43,7 +43,7 @@
   <form method="post" class="card flex flex-col gap-4 p-5" novalidate>
     {% csrf_token %}<input type="hidden" name="form" value="answers">
     <div class="flex flex-col gap-1">
-      <h2 class="font-serif text-lg font-semibold">A few questions</h2>
+      <h2 class="font-display text-lg font-bold">A few questions</h2>
       {% if not case.case_type %}<p class="text-muted-foreground text-sm">Choose a topic first to get the right questions.</p>
       {% elif not case.is_supported_area %}<p class="text-muted-foreground text-sm">For this topic there are only basic questions for now. Your lawyer will ask for anything else.</p>{% endif %}
     </div>

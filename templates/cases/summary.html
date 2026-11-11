@@ -20,7 +20,7 @@
 </div>
 
 <section class="card flex flex-col gap-4 p-5">
-  <h2 class="font-serif text-lg font-semibold">1. What this is about</h2>
+  <h2 class="font-display text-lg font-bold">1. What this is about</h2>
   <div class="grid gap-3 sm:grid-cols-2">
     {% for c in result.candidates %}
     <div class="flex flex-col gap-2 rounded-xl border p-4 {% if c.case_type == result.chosen_case_type %}border-highlight{% endif %}">
@@ -34,7 +34,7 @@
 
 <section class="card overflow-hidden">
   <div class="flex flex-wrap items-center justify-between gap-2 border-b px-5 py-3">
-    <h2 class="font-serif text-lg font-semibold">2. Facts checked against your documents</h2>
+    <h2 class="font-display text-lg font-bold">2. Facts checked against your documents</h2>
     <div class="flex flex-wrap gap-1.5">{% for k, v in result.counts.items %}{% if v %}{% badge k %}<span class="text-xs">{{ v }}</span>{% endif %}{% endfor %}</div>
   </div>
   {% if result.crosscheck %}
@@ -67,7 +67,7 @@
 
 <div class="grid gap-6 lg:grid-cols-2">
   <section class="card flex flex-col gap-3 p-5">
-    <h2 class="font-serif text-lg font-semibold">3. Summary</h2>
+    <h2 class="font-display text-lg font-bold">3. Summary</h2>
     <p class="text-sm leading-relaxed">{{ result.summary }}</p>
     {% if result.timeline %}
     <h3 class="mt-2 text-sm font-semibold">Timeline</h3>
@@ -85,14 +85,14 @@
 </div>
 
 <section class="flex flex-col gap-3">
-  <h2 class="font-serif text-lg font-semibold">4. Deadlines</h2>
+  <h2 class="font-display text-lg font-bold">4. Deadlines</h2>
   {% include "partials/deadline_cards.html" %}
 </section>
 
 {% if analysis.status == 'draft' and case.status == 'draft' or analysis.status == 'draft' and case.status == 'confirmed' %}
 <form method="post" action="{% url 'cases:confirm' case.pk %}" class="card border-highlight flex flex-col gap-4 p-5">
   {% csrf_token %}<input type="hidden" name="analysis" value="{{ analysis.pk }}">
-  <h2 class="font-serif text-lg font-semibold">5. Confirm what we understood</h2>
+  <h2 class="font-display text-lg font-bold">5. Confirm what we understood</h2>
   <div class="flex flex-col gap-1.5">
     <label class="label" for="ct">This is about</label>
     <select id="ct" name="case_type" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm sm:w-96">

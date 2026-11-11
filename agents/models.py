@@ -84,3 +84,29 @@ class InterviewTurn(models.Model):
     @property
     def value(self):
         return self.case.cipher.decrypt_json(self.value_enc, None) if self.value_enc else None
+
+
+class EvalRun(models.Model):
+    """One run of the AI accuracy test set (invented data only, so nothing here is encrypted)."""
+
+    class Status(models.TextChoices):
+        RUNNING = "running", "Running"
+        DONE = "done", "Done"
+        FAILED = "failed", "Failed"
+
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.RUNNING)
+    use_ai = models.BooleanField(default=False)
+    progress = models.CharField(max_length=160, blank=True)
+    summary = models.JSONField(default=dict)
+    items = models.JSONField(default=list)
+    error = models.CharField(max_length=300, blank=True)
+    created_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
+    created_at = models.DateTimeField(default=timezone.now)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def is_active(self):
+        return self.status == self.Status.RUNNING
