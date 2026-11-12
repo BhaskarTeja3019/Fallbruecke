@@ -4,6 +4,9 @@ __pycache__/
 *.pyc
 .env
 instance/
+database/instance/
+database/backups/
+*.bundle
 staticfiles/
 node_modules/
 .DS_Store

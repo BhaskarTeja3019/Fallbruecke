@@ -4,11 +4,11 @@ alwaysApply: true
 ---
 # Fallbrücke: rules for working on this codebase
 
-The product is called **Fallbrücke** (formerly "AI Advocate"; folder names still say ai-advocate). Use the logo files in static/brand/; never redraw the logo.
+The product is called **Fallbrücke** (formerly "AI Advocate"; folder names still say ai-advocate). Use the logo files in frontend/static/brand/; never redraw the logo.
 
 ## What it is
 A German legal-tech platform. People prepare their case (employment, tenancy, family) and choose a verified lawyer.
-The AI only organises facts; it never gives legal advice. Django 5.2 + HTMX, Tailwind v4 (compiled to static/css/app.css),
+The AI only organises facts; it never gives legal advice. Django 5.2 + HTMX, Tailwind v4 (compiled to frontend/static/css/app.css),
 SQLite locally (PostgreSQL via DATABASE_URL). Windows + PowerShell; the virtual environment is at `..\.venv`.
 
 ## Commands (run from this folder)
@@ -32,15 +32,19 @@ SQLite locally (PostgreSQL via DATABASE_URL). Windows + PowerShell; the virtual 
 - AI output is kept only when backed by exact quotes from the source (see agents/reader.py, lawyers/doccheck.py).
 - Lawyer verification: "Verified" requires both the directory check and the contact code (lawyers/verification.py).
   Only directory-confirmed Fachanwalt titles count in matching.
-- Strict CSP: no inline <script> or style="" attributes; put JS in static/js/app.js.
+- Strict CSP: no inline <script> or style="" attributes; put JS in frontend/static/js/app.js.
 - Every change gets tests in the app's tests.py.
 - Pricing: flat monthly plans for lawyers only (billing/). Never a fee per client, case or contact (§49b(3) BRAO).
   A plan must never change the ranking. Stripe test keys only. Gate features with billing.services.has_feature().
 - After changing AI prompts or rules, run `python manage.py ai_accuracy` and do not lower the score.
 
+## Layout (see AGENTS.md)
+- frontend/ = templates, static, design source · backend/ = all Python apps + config · database/ = migrations, seed samples, local data, backups.
+- Personal identifiers in case content go through cases/vault.py (tokens + separate VAULT_KEY). Always use case.cipher to store case text.
+
 ## Style
 - Plain, short English in the UI. Brand design: Montserrat headings (font-display), Inter text, navy #13295A + orange #F28C1B,
-  lucide icons from static/icons. Use .page-title, .section-title, .card, .card-link, .stagger for consistent, smooth pages.
+  lucide icons from frontend/static/icons. Use .page-title, .section-title, .card, .card-link, .stagger for consistent, smooth pages.
 - Templates extend layouts/app.html (signed in) or layouts/plain.html. Reuse partials/field.html and the {% badge %} / {% icon %} tags.
 
 ## Commits

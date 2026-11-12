@@ -1,0 +1,4 @@
+# Not indexed for search (still readable when really needed).
+database/migrations/
+frontend/static/icons/
+frontend/static/brand/

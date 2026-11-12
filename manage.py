@@ -3,6 +3,11 @@
 
 import os
 import sys
+from pathlib import Path
+
+# The Python code lives in backend/; database/ (migrations) is imported from the project root.
+ROOT = Path(__file__).resolve().parent
+sys.path[:0] = [str(ROOT / "backend"), str(ROOT)]
 
 
 def main():

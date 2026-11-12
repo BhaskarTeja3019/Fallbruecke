@@ -5,6 +5,8 @@
   "terminal.integrated.defaultProfile.windows": "PowerShell",
   "python.testing.unittestEnabled": false,
   "python.testing.pytestEnabled": false,
+  // Python code is in backend/, migrations in database/ (lets Pylance resolve "from cases.models import ...")
+  "python.analysis.extraPaths": ["${workspaceFolder}/backend", "${workspaceFolder}"],
   "files.associations": {
     "**/templates/**/*.html": "django-html"
   },
@@ -14,9 +16,12 @@
     "**/*.pyc": true
   },
   "search.exclude": {
-    "static/js/htmx.min.js": true,
-    "static/css/app.css": true,
-    "instance/**": true
+    "frontend/static/js/htmx.min.js": true,
+    "frontend/static/css/app.css": true,
+    "frontend/static/fonts/**": true,
+    "database/instance/**": true,
+    "database/backups/**": true,
+    "database/migrations/**": true
   },
   "files.eol": "\n",
   "editor.formatOnSave": false,

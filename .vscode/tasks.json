@@ -11,8 +11,9 @@
     { "label": "Check for model changes (makemigrations --check)", "type": "shell", "command": "${workspaceFolder}\\..\\.venv\\Scripts\\python.exe manage.py makemigrations --check --dry-run", "problemMatcher": [] },
     { "label": "Reset demo data", "type": "shell", "command": "${workspaceFolder}\\..\\.venv\\Scripts\\python.exe manage.py seed_demo --reset", "problemMatcher": [] },
     { "label": "AI accuracy test", "type": "shell", "command": "${workspaceFolder}\\..\\.venv\\Scripts\\python.exe manage.py ai_accuracy", "problemMatcher": [] },
+    { "label": "Back up the database", "type": "shell", "command": "${workspaceFolder}\\..\\.venv\\Scripts\\python.exe manage.py backup_db", "problemMatcher": [] },
     { "label": "Install packages", "type": "shell", "command": "${workspaceFolder}\\..\\.venv\\Scripts\\python.exe -m pip install -r requirements.txt", "problemMatcher": [] },
     { "label": "Build CSS (Tailwind, needs Node.js)", "type": "shell",
-      "command": "npx --yes @tailwindcss/cli@4.1.18 -i assets/tailwind.css -o static/css/app.css --minify", "problemMatcher": [] }
+      "command": "npx --yes @tailwindcss/cli@4.1.18 -i frontend/assets/tailwind.css -o frontend/static/css/app.css --minify", "problemMatcher": [] }
   ]
 }

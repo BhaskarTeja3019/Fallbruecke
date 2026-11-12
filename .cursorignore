@@ -1,0 +1,14 @@
+# Files Cursor's AI must never read (secrets, data, generated or binary). Saves tokens and protects data.
+.env
+.venv/
+database/instance/
+database/backups/
+*.bundle
+*.sqlite3
+frontend/static/css/app.css
+frontend/static/js/htmx.min.js
+frontend/static/fonts/
+frontend/brand/*.png
+frontend/static/brand/*.png
+database/seed/samples/*.pdf
+database/seed/samples/*.png

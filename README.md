@@ -1,6 +1,6 @@
 # Fallbrücke — Python version
 
-![Fallbrücke – Ihr Fall. Klar vorbereitet.](static/brand/fallbruecke-logo-tagline.png)
+![Fallbrücke – Ihr Fall. Klar vorbereitet.](frontend/static/brand/fallbruecke-logo-tagline.png)
 
 *Fallbrücke was called "AI Advocate" during early development; folder and file names still use `ai-advocate`.*
 
@@ -69,7 +69,7 @@ On macOS/Linux use `python3` and `source .venv/bin/activate` instead.
 | yilmaz.demo@example.com | Family lawyer | Active mandate with messages |
 | admin.demo@example.com | Platform admin | Verification, AI review, data requests, audit log |
 
-Sample letters to upload are in `samples/` (PDF and TXT).
+Sample letters to upload are in `database/seed/samples/` (PDF and TXT).
 
 ---
 
@@ -83,7 +83,7 @@ Sample letters to upload are in `samples/` (PDF and TXT).
 | Orange | `#F28C1B` |
 | Wordmark font | Montserrat ExtraBold (converted to outlines in the SVG files, so no font is needed) |
 
-Files in `static/brand/`: `fallbruecke-logo.svg` (light backgrounds), `fallbruecke-logo-dark.svg` (dark backgrounds),
+Files in `frontend/static/brand/`: `fallbruecke-logo.svg` (light backgrounds), `fallbruecke-logo-dark.svg` (dark backgrounds),
 `fallbruecke-logo-tagline(.svg/.png)`, `fallbruecke-mark.svg` (symbol only), `app-icon.svg`, `favicon.svg`, PNG icons
 (16–512 px). The original design is in `brand/original-design.png`; `brand/build_logo.py` rebuilds the SVG files.
 
@@ -98,7 +98,7 @@ Open the folder `C:\Users\bhask\Projects\ai-advocate-py\ai-advocate-py` in Curso
   Reset demo data, Install packages, Build CSS. `Ctrl+Shift+B` starts the server.
 - **Debugging:** Run and Debug (`Ctrl+Shift+D`) → **Django: run server**, then click left of a line number to set a breakpoint.
 - **Cursor's AI** follows the project rules in `.cursor/rules/ai-advocate.mdc` (legal limits, security, style).
-- **Git:** Source Control (`Ctrl+Shift+G`) shows changes; commit there. Never commit `.env` or `instance/` (already ignored).
+- **Git:** Source Control (`Ctrl+Shift+G`) shows changes; commit there. Never commit `.env` or `database/instance/` (already ignored).
 
 ---
 
@@ -184,7 +184,7 @@ Text PDFs work out of the box. For **scans and photos** install text recognition
 3. Keep the folder `C:\Program Files\Tesseract-OCR` (the app finds it there automatically; otherwise set `TESSERACT_CMD` in `.env`).
 4. Restart the server. **Admin → AI and agents** shows "Text recognition (OCR): Installed".
 
-Try it with the invented samples in `samples/`: `sample-lawyer-id-card.png` and `sample-fachanwalt-certificate.pdf`.
+Try it with the invented samples in `database/seed/samples/`: `sample-lawyer-id-card.png` and `sample-fachanwalt-certificate.pdf`.
 
 ---
 
@@ -287,7 +287,9 @@ dates ──────────► deadline engine (fixed legal rules only)
 | Audit | Append-only, hash-chained audit log for every write, view and export; tampering is detected in the admin console |
 | Web | CSRF on every form, strict Content-Security-Policy (no inline scripts or styles), X-Frame-Options DENY, no-store caching for signed-in pages, HSTS + secure cookies when `DEBUG=false` |
 | AI | Local by default; cloud only for allow-listed EU hosts over HTTPS. Pseudonymisation, prompt-injection fencing, JSON validation, reviewer agent, quote-checked extraction, per-user rate limit, every agent run audited |
-| Secrets | Only from environment variables; local keys are generated into `instance/` (never commit or share this folder) |
+| Secrets | Only from environment variables; local keys are generated into `database/instance/` (never commit or share this folder) |
+| Tokenisation | Names, emails, phone numbers, IBANs and street addresses in case content are stored as tokens; the real values sit in a vault encrypted with a separate `VAULT_KEY` (see `database/README.md`) |
+| Backups | `python manage.py backup_db` zips the database and encrypted files into `database/backups/`, without any keys |
 
 `python manage.py check --deploy` (with `DEBUG=false` and real keys) shows no security issues apart from an optional
 HSTS preload note.
@@ -310,22 +312,36 @@ CSRF, sign-in lockout, open-redirect protection, matching filters and the full r
 
 ## Project structure
 
+Three folders, each with its own short README. `AGENTS.md` is the map for Cursor and Claude.
+
 ```
-config/        settings (security, database switch, AI settings), URLs
-accounts/      users with roles (person, lawyer, admin), sign-in with lockout, registration, linkedin.py (Sign in with LinkedIn)
-cases/         cases, evidence, analyses, mandates, messages, consents, data requests
-               crypto.py (per-case encryption) · services.py (all writes) · access.py (who sees what)
-lawyers/       lawyer profiles, matching.py (filters + score), lawyer inbox and case file
-console/       admin console: overview, AI status, AI accuracy, verification, AI review, data requests, audit log
-billing/       lawyer plans (plans.py), who has which features (services.py), Stripe test mode (stripe_api.py)
-audit/         hash-chained audit log
-legal/         catalog.py (25 lawyer types, 66 case types) · questions.py · deadlines.py · statutes.py · documents.py
-intelligence/  extract.py (upload checks, PDF text, facts) · classify.py · crosscheck.py · guardrails.py · llm.py · analyse.py
-               evals/ (AI accuracy test set: dataset.py with known answers, runner.py scoring)
-templates/     HTML (Django templates + HTMX)
-static/        compiled CSS, HTMX, fonts, icons — no build step needed
-assets/        Tailwind source (only needed if you change the design)
-samples/       invented letters to upload
+manage.py        start here: python manage.py <command>  (finds the code in backend/)
+AGENTS.md        one-page map of the code for AI assistants (saves tokens)
+
+frontend/        what people see, no app code
+  templates/       HTML pages (Django templates + HTMX), one folder per area
+  static/          compiled CSS, JS, fonts, icons, logo (no build step needed)
+  assets/          Tailwind design source (only if you change the design)
+  brand/           logo design files
+
+backend/         all Python code
+  config/          settings, URL routes
+  accounts/        users and roles, sign-in, 2FA, Sign in with LinkedIn
+  cases/           cases, evidence, messages, consents · crypto.py (per-case encryption) · vault.py (tokenised identifiers)
+  lawyers/         profiles, matching, verification, document checker, lawyer inbox
+  billing/         lawyer plans, feature gate, Stripe test mode
+  agents/          the AI agents and background jobs
+  intelligence/    rules: reading letters, case types, advice filter, AI client · evals/ (accuracy test set)
+  legal/           66 case types, questions, deadline rules, statutes
+  console/         admin console
+  core/            landing page, security middleware, icons, management commands
+  audit/           hash-chained audit log
+
+database/        everything about stored data
+  migrations/      table history per app (generated)
+  seed/samples/    invented letters and documents to upload
+  instance/        db.sqlite3, encrypted uploads, local keys (git-ignored, never share)
+  backups/         python manage.py backup_db (git-ignored)
 ```
 
 ## Switch to PostgreSQL
@@ -339,4 +355,4 @@ samples/       invented letters to upload
 
 - Legal review of the RDG boundary and the §43e BRAO terms; DPIA (GDPR Art. 35); data processing agreements (Art. 28)
 - Real lawyer verification against the BRAK register; real email notifications; malware scanning; managed key storage (KMS)
-- Hosting in the EU with `DEBUG=false`, real `SECRET_KEY` and `FIELD_ENCRYPTION_KEY`, HTTPS
+- Hosting in the EU with `DEBUG=false`, real `SECRET_KEY`, `FIELD_ENCRYPTION_KEY` and `VAULT_KEY`, HTTPS
