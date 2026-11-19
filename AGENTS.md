@@ -22,12 +22,13 @@ Read this first, then open only the files you need. Do not scan the whole reposi
 - `console/` admin pages (`accuracy_views.py` for the test set)
 - `core/` landing page, CSP middleware, `templatetags/ui.py` (`{% icon %}`, `{% badge %}`), management commands
 - `audit/` hash-chained audit log
+- `notifications/` in-app notifications + emails (`services.notify`); `cases/followups.py` reminders, expiry, taken, proposals
 
 A page = `backend/<app>/urls.py` → `views.py` → `frontend/templates/<app>/<page>.html`.
 
 ## Commands (project root, venv on)
 `python manage.py runserver` · `test` · `migrate` · `makemigrations` (writes into database/migrations) ·
-`seed_demo --reset` · `ai_accuracy` · `backup_db` ·
+`seed_demo --reset` · `ai_accuracy` · `backup_db` · `send_followups` ·
 CSS: `npx @tailwindcss/cli@4.1.18 -i frontend/assets/tailwind.css -o frontend/static/css/app.css --minify`
 
 ## Rules that must not break

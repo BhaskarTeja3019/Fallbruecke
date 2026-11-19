@@ -7,6 +7,7 @@ urlpatterns = [
     path("", include("billing.urls")),
     path("lawyer/", include("lawyers.urls")),
     path("console/", include("console.urls")),
+    path("notifications/", include("notifications.urls")),
     path("", include("agents.urls")),
 ]
 

@@ -12,7 +12,11 @@
 
 {% if mandate.status == 'requested' %}
 <section class="card border-highlight flex flex-col gap-4 p-5">
-  <h2 class="font-display text-lg font-bold">Decide on this request</h2>
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="font-display text-lg font-bold">Decide on this request</h2>
+    {% if mandate.hours_left is not None %}<span class="chip bg-warning-soft text-warning">{% icon 'clock' 'size-3' %} Answer by {{ mandate.expires_at|date:"d M, H:i" }} · {{ mandate.hours_left }} h left</span>{% endif %}
+  </div>
+  <p class="text-muted-foreground text-sm">Other lawyers may have received this request too. The first to accept gets the case.</p>
   <p class="text-muted-foreground text-sm">Shown to the client because: {{ mandate.match_reasons|join:" · " }}</p>
   <div class="grid gap-4 md:grid-cols-2">
     <form method="post" action="{% url 'lawyers:decide' case.pk %}" class="flex flex-col gap-3 rounded-xl border p-4">{% csrf_token %}
@@ -27,9 +31,12 @@
     <form method="post" action="{% url 'lawyers:decide' case.pk %}" class="flex flex-col gap-3 rounded-xl border p-4">{% csrf_token %}
       <input type="hidden" name="decision" value="decline">
       <label class="label" for="reason">Reason (shown to the client)</label>
-      <select id="reason" name="reason" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm">
-        <option>No capacity at the moment</option><option>Outside my specialisation</option><option>Conflict of interest</option><option>Other</option>
+      <select id="reason" name="reason" required class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm">
+        <option value="">Choose a reason…</option>
+        {% for code, label in decline_reasons %}<option value="{{ code }}">{{ label }}</option>{% endfor %}
       </select>
+      <label class="label" for="reason_note">A short note for the client <span class="text-muted-foreground font-normal">(required for “Other”)</span></label>
+      <textarea id="reason_note" name="reason_note" rows="2" maxlength="180" class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder="For example: I am fully booked until March."></textarea>
       <button class="btn btn-outline w-fit" type="submit">{% icon 'x' %} Decline</button>
     </form>
   </div>

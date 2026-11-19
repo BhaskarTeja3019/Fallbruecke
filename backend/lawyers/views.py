@@ -1,16 +1,18 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 
 from django import forms
 from django.contrib import messages
 from django.http import Http404, HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from accounts.forms import CHECK, INPUT
 from cases import services
 from cases.access import lawyer_case, lawyer_scope
+from cases.followups import DECLINE_REASONS
 from cases.forms import MessageForm
 from cases.models import Analysis, Evidence, Mandate
 from cases.views import _file_response
@@ -74,7 +76,9 @@ def inbox(request):
     requested = sorted([_row(m) for m in ms if m.status == Mandate.Status.REQUESTED], key=_sort_key)
     active = sorted([_row(m) for m in ms if m.status == Mandate.Status.ACCEPTED], key=_sort_key)
     closed = [_row(m) for m in ms if m.status == Mandate.Status.CLOSED][:10]
-    return render(request, "lawyers/inbox.html", {"lp": lp, "requested": requested, "active": active, "closed": closed})
+    since = timezone.now() - timedelta(days=30)
+    taken = list(ms.filter(status=Mandate.Status.TAKEN, decided_at__gte=since))[:10]
+    return render(request, "lawyers/inbox.html", {"lp": lp, "requested": requested, "active": active, "closed": closed, "taken": taken})
 
 
 @lawyer_only
@@ -99,6 +103,7 @@ def case_file(request, case_id):
         "type_choices": case_type_choices(),
         "poll_url": reverse("lawyers:messages_partial", args=[case.pk]),
         **_brief_ctx(case, request.user),
+        "decline_reasons": DECLINE_REASONS,
     })
 
 
@@ -154,13 +159,44 @@ def decide(request, case_id):
         if mandate.in_preview:
             messages.error(request, "Please complete the conflict check first.")
             return redirect("lawyers:case", case.pk)
-        services.decide_mandate(mandate, request.user, True, ct)
-        messages.success(request, "Mandate accepted. The client has been informed.")
+        try:
+            services.decide_mandate(mandate, request.user, True, ct)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("lawyers:inbox")
+        messages.success(request, "Mandate accepted. The client and the other lawyers asked have been informed.")
     elif request.POST.get("decision") == "decline":
-        services.decide_mandate(mandate, request.user, False, reason=request.POST.get("reason", ""))
-        messages.info(request, "Declined. The client can choose another lawyer. You can no longer see this case.")
+        try:
+            services.decide_mandate(mandate, request.user, False, reason=request.POST.get("reason_note", ""),
+                                    reason_code=request.POST.get("reason", ""))
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            return redirect("lawyers:case", case.pk)
+        messages.info(request, "Declined. The client sees your reason and can choose another lawyer. You can no longer see this case.")
         return redirect("lawyers:inbox")
     return redirect("lawyers:case", case.pk)
+
+
+@lawyer_only
+@require_http_methods(["GET", "POST"])
+def interest(request, mandate_id):
+    """A case another lawyer accepted first: send the person a short proposal (no access to the file)."""
+    from cases import followups
+
+    mandate = get_object_or_404(Mandate.objects.select_related("case"), pk=mandate_id, lawyer=request.user.lawyer)
+    if mandate.status != Mandate.Status.TAKEN:
+        raise Http404
+    sent = getattr(mandate, "proposal", None)
+    if request.method == "POST" and not sent:
+        try:
+            followups.submit_proposal(mandate, request.user, request.POST.get("proposal", ""))
+        except ValueError as exc:
+            messages.error(request, str(exc))
+        else:
+            messages.success(request, "Proposal sent. The person can read it on their case page.")
+            return redirect("lawyers:inbox")
+    return render(request, "lawyers/interest.html", {"mandate": mandate, "case": mandate.case, "sent": sent,
+                                                     "min": followups.PROPOSAL_MIN, "max": followups.PROPOSAL_MAX})
 
 
 @lawyer_only

@@ -180,36 +180,68 @@ def verify_ledger(case: Case) -> dict:
 # ---------- Lawyers ----------
 
 def request_lawyer(case: Case, actor, lawyer, scope: list[str], score: int, reasons: list[str]) -> Mandate:
+    """Send the case to one more lawyer. Up to MAX_PARALLEL_REQUESTS can be open at once; the first to accept gets it."""
+    from django.conf import settings
+
+    from . import followups
+
     with transaction.atomic():
-        if case.mandates.filter(status__in=[Mandate.Status.REQUESTED, Mandate.Status.ACCEPTED]).exists():
-            raise ValueError("This case is already with a lawyer. Withdraw that request first.")
-        mandate = Mandate.objects.create(case=case, lawyer=lawyer, scope=scope, consent_at=timezone.now(),
-                                         match_score=score, match_reasons=reasons)
+        case = Case.objects.select_for_update().get(pk=case.pk)
+        if case.mandates.filter(status=Mandate.Status.ACCEPTED).exists():
+            raise ValueError("A lawyer has already accepted this case.")
+        open_requests = case.mandates.filter(status=Mandate.Status.REQUESTED)
+        if open_requests.filter(lawyer=lawyer).exists():
+            raise ValueError("You already sent your case to this lawyer.")
+        if open_requests.count() >= settings.MAX_PARALLEL_REQUESTS:
+            raise ValueError(f"You can ask up to {settings.MAX_PARALLEL_REQUESTS} lawyers at the same time. Wait for an answer or withdraw a request.")
+        now = timezone.now()
+        mandate = Mandate.objects.create(case=case, lawyer=lawyer, scope=scope, consent_at=now,
+                                         match_score=score, match_reasons=reasons, expires_at=followups.answer_by(now))
         Consent.objects.create(user=actor, case=case, kind=Consent.Kind.SHARE_WITH_LAWYER,
-                               details={"lawyer": lawyer.user.full_name, "firm": lawyer.firm_name, "scope": scope})
+                               details={"lawyer": lawyer.user.full_name, "firm": lawyer.firm_name, "scope": scope, "mandate": mandate.pk})
         case.status = Case.Status.SHARED
         case.save()
         record("mandate.requested", actor, mandate, case, lawyer=lawyer.user.email, scope=scope)
+        followups.on_requested(mandate)
     return mandate
 
 
+def _reopen_if_nothing_open(case: Case) -> None:
+    if not case.mandates.filter(status__in=[Mandate.Status.REQUESTED, Mandate.Status.ACCEPTED]).exists():
+        case.status = Case.Status.CONFIRMED
+        case.save()
+
+
 def withdraw_mandate(mandate: Mandate, actor) -> None:
+    from . import followups
+
     with transaction.atomic():
         mandate.status = Mandate.Status.WITHDRAWN
         mandate.decided_at = timezone.now()
         mandate.save()
-        Consent.objects.filter(case=mandate.case, kind=Consent.Kind.SHARE_WITH_LAWYER, withdrawn_at__isnull=True).update(withdrawn_at=timezone.now())
-        case = mandate.case
-        case.status = Case.Status.CONFIRMED
-        case.save()
-        record("mandate.withdrawn", actor, mandate, case)
+        consents = Consent.objects.filter(case=mandate.case, kind=Consent.Kind.SHARE_WITH_LAWYER, withdrawn_at__isnull=True)
+        mine = [c.pk for c in consents if (c.details or {}).get("mandate") == mandate.pk
+                or ((c.details or {}).get("mandate") is None and (c.details or {}).get("lawyer") == mandate.lawyer.user.full_name)]
+        Consent.objects.filter(pk__in=mine).update(withdrawn_at=timezone.now())
+        _reopen_if_nothing_open(mandate.case)
+        record("mandate.withdrawn", actor, mandate, mandate.case)
+        followups.on_withdrawn(mandate)
 
 
-def decide_mandate(mandate: Mandate, actor, accept: bool, case_type: str = "", reason: str = "") -> None:
+def decide_mandate(mandate: Mandate, actor, accept: bool, case_type: str = "", reason: str = "", reason_code: str = "") -> None:
+    """Accept (first lawyer wins; the other open requests become "taken") or decline with a reason."""
+    from . import followups
+
     with transaction.atomic():
-        case = mandate.case
-        mandate.decided_at = timezone.now()
+        case = Case.objects.select_for_update().get(pk=mandate.case_id)
+        mandate = Mandate.objects.select_for_update().get(pk=mandate.pk)
+        if mandate.status != Mandate.Status.REQUESTED:
+            raise ValueError("This request is no longer open.")
+        now = timezone.now()
+        mandate.decided_at = now
         if accept:
+            if case.mandates.filter(status=Mandate.Status.ACCEPTED).exists():
+                raise ValueError("Another lawyer accepted this case a moment before you.")
             mandate.status = Mandate.Status.ACCEPTED
             mandate.lawyer_case_type = case_type or case.case_type
             case.status = Case.Status.ACTIVE
@@ -217,13 +249,32 @@ def decide_mandate(mandate: Mandate, actor, accept: bool, case_type: str = "", r
                 record("case.type_corrected_by_lawyer", actor, case, case, old=case.case_type, new=case_type)
                 case.case_type = case_type
                 refresh_deadline(case)
+            mandate.save()
+            case.save()
+            others = list(case.mandates.filter(status=Mandate.Status.REQUESTED).exclude(pk=mandate.pk).select_related("lawyer__user"))
+            Mandate.objects.filter(pk__in=[o.pk for o in others]).update(status=Mandate.Status.TAKEN, decided_at=now)
+            for o in others:
+                o.status = Mandate.Status.TAKEN
+                record("mandate.taken", None, o, case, by=mandate.lawyer.user.email)
+            record("mandate.accepted", actor, mandate, case)
+            mandate.case = case
+            followups.on_accepted(mandate, others)
         else:
+            code = reason_code if reason_code in followups.DECLINE_LABELS else ("other" if reason else "")
+            note = " ".join((reason or "").split())
+            if not code:
+                raise ValueError("Please choose a reason. The person will see it.")
+            if code == "other" and len(note) < followups.MIN_OTHER_REASON:
+                raise ValueError(f"Please explain the reason in at least {followups.MIN_OTHER_REASON} characters.")
+            label = followups.DECLINE_LABELS[code].replace(" (please explain)", "")
             mandate.status = Mandate.Status.DECLINED
-            mandate.decline_reason = reason[:200]
-            case.status = Case.Status.CONFIRMED
-        mandate.save()
-        case.save()
-        record("mandate.accepted" if accept else "mandate.declined", actor, mandate, case)
+            mandate.decline_code = code
+            mandate.decline_reason = (note if code == "other" else (f"{label}: {note}" if note else label))[:200]
+            mandate.save()
+            _reopen_if_nothing_open(case)
+            record("mandate.declined", actor, mandate, case, reason=code)
+            mandate.case = case
+            followups.on_declined(mandate)
 
 
 def clear_conflict(mandate: Mandate, actor) -> None:

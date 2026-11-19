@@ -39,7 +39,7 @@
   </div>
 </section>
 
-<div class="stagger grid gap-4 sm:grid-cols-2 {% if s.ai %}lg:grid-cols-4{% else %}lg:grid-cols-3{% endif %}">
+<div class="stagger grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
   <div class="card flex flex-col gap-2 p-5">
     <span class="text-muted-foreground text-sm">Case type, first choice</span>
     <span class="stat">{{ s.case_type.score }}%</span>
@@ -66,6 +66,14 @@
     <progress class="meter" max="100" value="{{ s.advice.recall }}"></progress>
     <span class="help">of advice removed · {{ s.advice.keeps_neutral }}% of neutral sentences kept</span>
   </div>
+  {% if s.generated %}
+  <div class="card flex flex-col gap-2 p-5">
+    <span class="text-muted-foreground text-sm">Generated text check</span>
+    <span class="stat">{{ s.generated.catch_rate }}%</span>
+    <progress class="meter" max="100" value="{{ s.generated.catch_rate }}"></progress>
+    <span class="help">of invented facts, advice and links removed · {{ s.generated.keep_rate }}% of correct sentences kept</span>
+  </div>
+  {% endif %}
 </div>
 
 <section class="card flex flex-col gap-3 p-5">
@@ -91,6 +99,14 @@
   <p class="help">Green: right · red: wrong · grey: not found. Hover a fact to see the expected and found value.</p>
 </section>
 
+{% if s.generated.mistakes %}
+<section class="card flex flex-col gap-3 p-5">
+  <h2 class="section-title">Generated text mistakes</h2>
+  <ul class="flex flex-col gap-2 text-sm">
+    {% for m in s.generated.mistakes %}<li class="flex flex-wrap items-baseline gap-2">{% if m.expected == 'keep' %}{% badge 'check' 'Removed, should keep' %}{% else %}{% badge 'conflict' 'Kept, should remove' %}{% endif %}<span>“{{ m.sentence }}”</span></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% if s.advice.mistakes %}
 <section class="card flex flex-col gap-3 p-5">
   <h2 class="section-title">Advice filter mistakes</h2>

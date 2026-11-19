@@ -30,7 +30,7 @@ def lawyer_case(user, case_id, log_view: bool = True) -> tuple[Case, Mandate]:
     mandate = (
         Mandate.objects.select_related("case__owner", "lawyer__user")
         .filter(case_id=case_id, lawyer=user.lawyer)
-        .exclude(status__in=[Mandate.Status.WITHDRAWN, Mandate.Status.DECLINED])
+        .filter(status__in=[Mandate.Status.REQUESTED, Mandate.Status.ACCEPTED, Mandate.Status.CLOSED])
         .order_by("-created_at")
         .first()
     )

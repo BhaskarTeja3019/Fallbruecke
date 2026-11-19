@@ -18,6 +18,7 @@ urlpatterns = [
     path("cases/<uuid:case_id>/lawyers/", views.lawyers, name="lawyers"),
     path("cases/<uuid:case_id>/lawyers/request/", views.request_lawyer, name="request_lawyer"),
     path("cases/<uuid:case_id>/lawyers/withdraw/", views.withdraw, name="withdraw"),
+    path("cases/<uuid:case_id>/lawyers/proposals/<int:proposal_id>/choose/", views.choose_proposal, name="choose_proposal"),
     path("cases/<uuid:case_id>/messages/", views.case_messages, name="messages"),
     path("cases/<uuid:case_id>/messages/list/", views.messages_partial, name="messages_partial"),
     path("cases/<uuid:case_id>/delete/", views.delete, name="delete"),

@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}{% load ui %}
+{% block title %}Send a proposal{% endblock %}
+{% block content %}
+<a class="link text-muted-foreground w-fit text-sm" href="{% url 'lawyers:inbox' %}">{% icon 'arrow-left' 'size-3.5' %} Case inbox</a>
+<div class="flex flex-col gap-1">
+  <h1 class="page-title">Still interested in this case?</h1>
+  <p class="text-muted-foreground">{{ case.case_type_label }} · {{ case.area_name }}. Another lawyer accepted first, so the file is closed to you.</p>
+</div>
+<div class="grid gap-6 lg:grid-cols-[1.5fr_1fr]">
+  {% if sent %}
+  <section class="card flex flex-col gap-3 p-5">
+    <h2 class="section-title">Your proposal was sent</h2>
+    <p class="text-muted-foreground text-xs">{{ sent.created_at|date:"d M Y, H:i" }}</p>
+    <p class="text-sm whitespace-pre-line">{{ sent.body }}</p>
+  </section>
+  {% else %}
+  <form method="post" class="card flex flex-col gap-4 p-5">{% csrf_token %}
+    <label class="label" for="proposal">Your message to the person</label>
+    <textarea id="proposal" name="proposal" rows="7" minlength="{{ min }}" maxlength="{{ max }}" required class="w-full rounded-lg border border-input bg-card px-3 py-2 text-sm"
+      placeholder="For example: when you could start, how you would work on a case like this, and how fees are calculated (RVG or a fee agreement)."></textarea>
+    <p class="help">{{ min }} to {{ max }} characters. The person decides whether to contact you. Do not assess the case here; that is for the mandate itself.</p>
+    <button class="btn btn-highlight w-fit" type="submit">{% icon 'send' %} Send proposal</button>
+  </form>
+  {% endif %}
+  <aside class="card flex flex-col gap-2 p-5 text-sm">
+    <h2 class="font-semibold">How this works</h2>
+    <ul class="text-muted-foreground flex flex-col gap-1.5">
+      <li>The person sees your name, firm and message on their case page.</li>
+      <li>If they need another lawyer later, they can send you the case with one click.</li>
+      <li>You get no access to the file unless they do.</li>
+      <li>One proposal per case. There are no fees for this.</li>
+    </ul>
+  </aside>
+</div>
+{% endblock %}

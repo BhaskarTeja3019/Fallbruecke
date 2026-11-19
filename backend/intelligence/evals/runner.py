@@ -17,7 +17,7 @@ from intelligence.classify import rule_candidates
 from intelligence.extract import extract_facts
 from intelligence.guardrails import is_advice
 
-from .dataset import ADVICE_SENTENCES, CASES
+from .dataset import ADVICE_SENTENCES, CASES, GENERATED
 
 FIELDS = ("letter_date", "sender", "end_date", "effective_date", "amounts")
 AI_FIELDS = ("letter_date", "sender", "end_date", "effective_date")
@@ -105,6 +105,26 @@ def run(use_ai: bool | None = None, progress=None) -> dict:
     kept_ok = advice["tn"] + advice["fp"]
     advice["keeps_neutral"] = round(100 * advice["tn"] / kept_ok) if kept_ok else None
 
+    progress("Generated text check")
+    by_id = {c["id"]: c for c in CASES}
+    gen = {"caught": 0, "should_catch": 0, "kept": 0, "should_keep": 0, "mistakes": []}
+    from agents.reviewer import Reviewer
+
+    for case_id, sentence, keep in GENERATED:
+        src = by_id[case_id]
+        survived = bool(Reviewer(f"{src['story']}\n{src['letter']}").text(sentence).strip())
+        if keep:
+            gen["should_keep"] += 1
+            gen["kept"] += survived
+        else:
+            gen["should_catch"] += 1
+            gen["caught"] += not survived
+        if survived != keep:
+            gen["mistakes"].append({"case": case_id, "sentence": sentence, "expected": "keep" if keep else "remove",
+                                    "got": "kept" if survived else "removed"})
+    gen["catch_rate"] = round(100 * gen["caught"] / gen["should_catch"]) if gen["should_catch"] else None
+    gen["keep_rate"] = round(100 * gen["kept"] / gen["should_keep"]) if gen["should_keep"] else None
+
     case_type = _tally(type_rows)
     case_type["top2"] = round(100 * sum(1 for r in type_rows if r["top2"]) / len(type_rows)) if type_rows else None
     summary = {
@@ -114,10 +134,11 @@ def run(use_ai: bool | None = None, progress=None) -> dict:
         "ai": _tally(ai_rows) if use_ai else None,
         "ai_errors": ai_errors,
         "advice": advice,
+        "generated": gen,
         "seconds": round(time.monotonic() - started, 1),
         "provider": f"{llm.llm_config().model} via {llm.llm_config().base_url}" if use_ai else "rules only",
     }
-    parts = [case_type["score"], summary["rules"]["score"], advice["recall"], advice["keeps_neutral"]]
+    parts = [case_type["score"], summary["rules"]["score"], advice["recall"], advice["keeps_neutral"], gen["catch_rate"], gen["keep_rate"]]
     if use_ai and summary["ai"]["total"]:
         parts.append(summary["ai"]["score"])
     parts = [p for p in parts if p is not None]

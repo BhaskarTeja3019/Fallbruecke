@@ -8,7 +8,7 @@
     <td><span class="font-medium">{{ r.case.owner.full_name }}</span><br><span class="text-muted-foreground text-xs">{{ r.case.title }}</span></td>
     <td>{{ r.case.case_type_label }}<br><span class="text-muted-foreground text-xs">{{ r.case.area_name }}</span></td>
     <td>{% if r.deadline %}<span class="font-medium">{{ r.deadline.date|nice_date }}</span><br><span class="text-xs font-semibold {{ r.deadline.urgency|urgency_text }}">{{ r.deadline.days_left|days_left }}</span>{% else %}<span class="text-muted-foreground">—</span>{% endif %}</td>
-    <td class="whitespace-nowrap">{{ r.mandate.created_at|date:"d M, H:i" }}<br><span class="text-muted-foreground text-xs">Match {{ r.mandate.match_score }}/100</span></td>
+    <td class="whitespace-nowrap">{{ r.mandate.created_at|date:"d M, H:i" }}<br>{% if r.mandate.hours_left is not None %}<span class="text-warning text-xs font-semibold">Answer within {{ r.mandate.hours_left }} h</span>{% else %}<span class="text-muted-foreground text-xs">Match {{ r.mandate.match_score }}/100</span>{% endif %}</td>
     <td class="text-right"><a class="btn btn-outline btn-sm" href="{% url 'lawyers:case' r.case.pk %}">Open {% icon 'arrow-right' %}</a></td>
   </tr>
   {% endfor %}
