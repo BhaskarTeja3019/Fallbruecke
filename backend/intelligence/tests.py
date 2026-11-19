@@ -210,3 +210,36 @@ class AccuracyTests(TestCase):
         person = User.objects.create_user("p@example.com", "x" * 12, full_name="P")
         c.force_login(person)
         self.assertEqual(c.get("/console/ai/accuracy/").status_code, 404)
+
+
+class ClassifierContextTests(TestCase):
+    def top(self, story, letter=""):
+        from intelligence.classify import rule_candidates
+
+        return rule_candidates(story, letter)[0]["case_type"]
+
+    def test_kuendigung_about_a_flat_is_tenancy(self):
+        self.assertEqual(self.top("My landlord wants me out of the flat.", "Kündigung wegen Eigenbedarfs. Hiermit kündige ich das Mietverhältnis."), "tenancy.notice")
+
+    def test_kuendigung_about_a_job_stays_employment(self):
+        self.assertEqual(self.top("My employer fired me.", "Hiermit kündigen wir das Arbeitsverhältnis zum 31.01.2027."), "employment.dismissal")
+
+    def test_german_compounds_are_found(self):
+        from intelligence.classify import keyword_pattern
+
+        self.assertTrue(keyword_pattern("kaution").search("Ihre Mietkaution"))
+        self.assertFalse(keyword_pattern("alg").search("Algorithmus"))
+
+    def test_overlapping_keywords_count_once(self):
+        from intelligence.classify import _hit_spans
+
+        self.assertEqual(len(_hit_spans(("nebenkosten", "nebenkostenabrechnung"), "die Nebenkostenabrechnung 2025")), 1)
+
+    def test_event_beats_institution(self):
+        self.assertEqual(self.top("The Jobcenter cut my Bürgergeld.", "Bescheid über eine Leistungsminderung. Ihr Bürgergeld wird gemindert."), "social.sanction")
+
+    def test_whether_is_not_an_assessment(self):
+        from intelligence.guardrails import is_advice
+
+        self.assertFalse(is_advice("A lawyer can check whether the dismissal was lawful."))
+        self.assertTrue(is_advice("The dismissal was unlawful."))

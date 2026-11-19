@@ -11,11 +11,51 @@ from functools import lru_cache
 from legal.catalog import CASE_TYPES
 
 
+# Words that name the institution or benefit, not what happened. They count half, so the event
+# ("Leistungsminderung") decides the type and not the setting ("Jobcenter", "Bürgergeld").
+TOPIC_WORDS = {"jobcenter", "bürgergeld", "agentur für arbeit"}
+
+# Words that show which area of life a text is about. Types of that area that already have their
+# own keyword evidence get up to +2; types of an area with no sign at all in the text count less.
+AREA_CONTEXT = {
+    "tenancy": ("mietverhältnis", "mietvertrag", "vermieter", "mieter", "wohnung", "landlord", "tenant", "flat", "apartment", "miete"),
+    "employment": ("arbeitsverhältnis", "arbeitgeber", "arbeitnehmer", "arbeitsvertrag", "employer", "my job", "my boss", "colleague"),
+    "family": ("ehemann", "ehefrau", "scheidung", "ex-husband", "ex-wife", "unterhalt", "jugendamt", "child", "daughter"),
+    "social": ("jobcenter", "bürgergeld", "agentur für arbeit", "bescheid", "sozialamt", "benefit"),
+}
+MAX_CONTEXT_BONUS = 2.0
+
+
 @lru_cache(maxsize=512)
 def keyword_pattern(keyword: str) -> re.Pattern:
-    """Words must start at a word boundary; short keywords (4 letters or less) must also end at one."""
+    """Short keywords (4 letters or less) must stand alone. Longer ones may also end a German compound:
+    "kaution" finds "Mietkaution", "kündigung" finds "Mietkündigung"."""
     body = re.escape(keyword)
-    return re.compile(rf"\b{body}\b" if len(keyword) <= 4 else rf"\b{body}", re.IGNORECASE)
+    if len(keyword) <= 4:
+        return re.compile(rf"\b{body}\b", re.IGNORECASE)
+    if len(keyword) >= 6 and " " not in keyword:
+        return re.compile(rf"\w*{body}", re.IGNORECASE)
+    return re.compile(rf"\b{body}", re.IGNORECASE)
+
+
+def _hit_spans(keywords, text: str) -> list[tuple[str, int, int]]:
+    """Each keyword's first match, dropping matches that overlap an earlier, longer one of the same type
+    ("nebenkosten" inside "Nebenkostenabrechnung" counts once, not twice)."""
+    found = []
+    for kw in sorted(keywords, key=len, reverse=True):
+        m = keyword_pattern(kw).search(text)
+        if m and not any(m.start() < e and s < m.end() for _, s, e in found):
+            found.append((kw, m.start(), m.end()))
+    return found
+
+
+def _context(text: str) -> dict[str, float]:
+    out = {}
+    for area, words in AREA_CONTEXT.items():
+        hits = sum(1 for w in words if re.search(rf"\b{re.escape(w)}", text, re.IGNORECASE))
+        if hits:
+            out[area] = min(MAX_CONTEXT_BONUS, 0.5 * hits)
+    return out
 
 
 def count_hits(keywords, text: str) -> tuple[int, str | None]:
@@ -31,20 +71,21 @@ def rule_candidates(story: str, documents_text: str = "", limit: int = 2) -> lis
     story = story or ""
     documents_text = documents_text or ""
     scores = []
+    context = _context(f"{story}\n{documents_text}")
     for ct in CASE_TYPES.values():
         score = 0.0
         evidence = []
-        for kw in ct.keywords:
-            pattern = keyword_pattern(kw)
-            in_story = bool(pattern.search(story))
-            in_doc = bool(pattern.search(documents_text))
-            if in_story:
-                score += 1.0
-                evidence.append(_snippet(story, kw))
-            if in_doc:
-                score += 1.5
-                evidence.append(_snippet(documents_text, kw))
+        for text, weight in ((story, 1.0), (documents_text, 1.5)):
+            for kw, _, _ in _hit_spans(ct.keywords, text):
+                score += weight * (0.5 if kw in TOPIC_WORDS else 1.0)
+                evidence.append(_snippet(text, kw))
         if score:
+            if ct.area in context:
+                score += context[ct.area]
+            elif context and ct.area in AREA_CONTEXT:
+                # The text is clearly about another area of life and shows nothing of this one:
+                # "Kündigung" in a letter about a flat should not win as a job dismissal.
+                score *= 0.6
             scores.append((score, ct.id, [e for e in evidence if e][:2]))
     scores.sort(key=lambda s: -s[0])
     out = []

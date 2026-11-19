@@ -12,7 +12,8 @@ ADVICE_PATTERNS = [
     re.compile(p, re.IGNORECASE)
     for p in [
         r"\b(you|they|he|she) (will|would|should|are likely to|is likely to) (win|lose|succeed)\b",
-        r"\b(dismissal|notice|termination|increase|decision|order|contract|clause|warning) (is|was|seems|appears to be|appears|looks) (clearly )?(invalid|valid|unlawful|lawful|void|unfair|fair|illegal|legal|ineffective|effective)\b",
+        # "the dismissal was unlawful" is an assessment; "a lawyer can check whether the dismissal was lawful" is not
+        r"(?<!whether the )(?<!whether this )(?<!if the )(?<!whether your )\b(dismissal|notice|termination|increase|decision|order|contract|clause|warning) (is|was|seems|appears to be|appears|looks) (clearly )?(invalid|valid|unlawful|lawful|void|unfair|fair|illegal|legal|ineffective|effective)\b",
         r"\b(unwirksam|wirksam|rechtswidrig|rechtmäßig|nichtig)\b",
         r"\b(you are|you're|you will be) (entitled|owed)\b",
         r"\bhaben (sie|du) (einen )?anspruch\b",
