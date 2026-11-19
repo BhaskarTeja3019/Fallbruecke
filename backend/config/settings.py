@@ -89,11 +89,12 @@ INSTALLED_APPS = [
     "console",
     "agents",
     "billing",
+    "notifications",
 ]
 
 # All database migrations live in database/migrations/<app>/ instead of inside each app.
 MIGRATION_MODULES = {app: f"database.migrations.{app}" for app in
-                     ("accounts", "agents", "audit", "billing", "cases", "console", "core", "lawyers")}
+                     ("accounts", "agents", "audit", "billing", "cases", "console", "core", "lawyers", "notifications")}
 BACKUP_DIR = DATABASE_DIR / "backups"
 
 MIDDLEWARE = [
@@ -105,6 +106,7 @@ MIDDLEWARE = [
     "django.contrib.auth.middleware.AuthenticationMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "core.middleware.IdleTimeoutMiddleware",
+    "notifications.middleware.FollowupTickMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
 
@@ -124,6 +126,7 @@ TEMPLATES = [
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.site",
+                "notifications.context_processors.unread",
             ],
         },
     },
@@ -243,6 +246,27 @@ AI_DOC_CHARS = int(env("AI_DOC_CHARS", "1800"))
 AI_JOBS_PER_HOUR = int(env("AI_JOBS_PER_HOUR", "20"))
 # Agent jobs run in a background thread; tests set this to run them inline.
 AGENT_JOBS_SYNC = env_bool("AGENT_JOBS_SYNC", False) or "test" in __import__("sys").argv[1:2]
+
+# ---------- Email ----------
+# Without SMTP settings, emails are printed in the terminal (runserver) instead of being sent.
+EMAIL_HOST = env("EMAIL_HOST", "")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+EMAIL_TIMEOUT = 15
+EMAIL_BACKEND = env("EMAIL_BACKEND", "") or (
+    "django.core.mail.backends.smtp.EmailBackend" if EMAIL_HOST else "django.core.mail.backends.console.EmailBackend")
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Fallbrücke <no-reply@fallbruecke.de>")
+SITE_URL = (env("SITE_URL", "http://127.0.0.1:8000") or "").rstrip("/")
+
+# ---------- Lawyer requests and follow-ups ----------
+MAX_PARALLEL_REQUESTS = int(env("MAX_PARALLEL_REQUESTS", "3"))   # lawyers a person can ask at the same time
+REQUEST_RESPONSE_HOURS = int(env("REQUEST_RESPONSE_HOURS", "72"))  # then the request expires
+REMINDER_AFTER_HOURS = tuple(int(h) for h in (env("REMINDER_AFTER_HOURS", "24,48") or "").split(",") if h.strip())
+# Reminders and expiry run by themselves every few minutes while the app is used, or with `manage.py send_followups`.
+FOLLOWUPS_AUTORUN = env_bool("FOLLOWUPS_AUTORUN", True) and "test" not in __import__("sys").argv[1:2]
+FOLLOWUP_TICK_SECONDS = int(env("FOLLOWUP_TICK_SECONDS", "300"))
 
 # ---------- Two-factor sign-in ----------
 # Roles that must set up an authenticator app before using the platform (off in demo mode).

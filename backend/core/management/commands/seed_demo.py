@@ -81,7 +81,14 @@ class Command(BaseCommand):
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete all data first (demo mode only).")
 
-    def handle(self, *args, reset=False, **opts):
+    def handle(self, *args, **opts):
+        from django.test.utils import override_settings
+
+        # Demo emails (invented people) are kept in memory, never sent or printed.
+        with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"):
+            self._handle(*args, **opts)
+
+    def _handle(self, *args, reset=False, **opts):
         if reset:
             if not settings.DEMO_MODE:
                 raise CommandError("--reset is only allowed with DEMO_MODE on.")
@@ -164,8 +171,17 @@ class Command(BaseCommand):
         services.confirm_analysis(c3, aylin, a3, "family.support")
         c3.refresh_from_db()
         m3 = self._request(c3, aylin, profiles["yilmaz"])
+        # Aylin also asked a second lawyer; Yilmaz accepted first, so the second one is "taken" and sends a proposal.
+        second = next((x.lawyer for x in match_lawyers(c3, limit=20)[0] if x.lawyer.pk != profiles["yilmaz"].pk), None)
+        m3b = self._request(c3, aylin, second) if second else None
         services.clear_conflict(m3, profiles["yilmaz"].user)
         services.decide_mandate(m3, profiles["yilmaz"].user, True, "family.support")
+        if m3b:
+            from cases.followups import submit_proposal
+
+            m3b.refresh_from_db()
+            submit_proposal(m3b, second.user, "Sorry I was a little late. I work on child support cases every week and could "
+                                              "meet you in the next days, also by video. Fees follow the statutory fee rules (RVG).")
         c3.refresh_from_db()
         services.send_message(c3, profiles["yilmaz"].user, "Thank you, Ms Kaya. I have read your file. Please send me your last three payslips and, if you have it, your husband's salary information. We should send him a written request for support this week.")
         services.send_message(c3, aylin, "Thank you! I will upload the payslips tonight.")

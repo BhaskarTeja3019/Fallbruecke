@@ -125,7 +125,12 @@ class Case(models.Model):
         return self.analyses.order_by("-created_at").first()
 
     def open_mandate(self):
-        return self.mandates.filter(status__in=[Mandate.Status.REQUESTED, Mandate.Status.ACCEPTED]).select_related("lawyer__user").first()
+        """The accepted mandate, or else the newest open request."""
+        qs = self.mandates.select_related("lawyer__user")
+        return qs.filter(status=Mandate.Status.ACCEPTED).first() or qs.filter(status=Mandate.Status.REQUESTED).first()
+
+    def open_requests(self):
+        return self.mandates.filter(status=Mandate.Status.REQUESTED).select_related("lawyer__user")
 
     def has_sensitive_facts(self) -> bool:
         from legal.questions import questions_for
@@ -223,6 +228,8 @@ class Mandate(models.Model):
         DECLINED = "declined", "Declined"
         WITHDRAWN = "withdrawn", "Withdrawn"
         CLOSED = "closed", "Closed"
+        TAKEN = "taken", "Taken by another lawyer"
+        EXPIRED = "expired", "No answer in time"
 
     SCOPES = [
         ("summary", "Case summary, answers and deadlines"),
@@ -240,6 +247,10 @@ class Mandate(models.Model):
     lawyer_case_type = models.CharField(max_length=60, blank=True)
     conflict_checked_at = models.DateTimeField(null=True, blank=True, help_text="Lawyer confirmed no conflict of interest after the preview")
     decline_reason = models.CharField(max_length=200, blank=True)
+    decline_code = models.CharField(max_length=20, blank=True)
+    expires_at = models.DateTimeField(null=True, blank=True, help_text="The lawyer must answer by then")
+    reminders_sent = models.PositiveSmallIntegerField(default=0)
+    last_reminder_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(default=timezone.now)
     decided_at = models.DateTimeField(null=True, blank=True)
     closed_at = models.DateTimeField(null=True, blank=True)
@@ -258,6 +269,28 @@ class Mandate(models.Model):
 
     def allows(self, scope: str) -> bool:
         return self.is_open and not self.in_preview and scope in (self.scope or [])
+
+    @property
+    def hours_left(self) -> int | None:
+        if self.status != self.Status.REQUESTED or not self.expires_at:
+            return None
+        return max(0, int((self.expires_at - timezone.now()).total_seconds() // 3600))
+
+
+class Proposal(models.Model):
+    """A lawyer who was too late (another lawyer accepted first) tells the person they are still interested."""
+
+    mandate = models.OneToOneField(Mandate, on_delete=models.CASCADE, related_name="proposal")
+    body_enc = models.TextField()
+    created_at = models.DateTimeField(default=timezone.now)
+    seen_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    @property
+    def body(self) -> str:
+        return self.mandate.case.cipher.decrypt_text(self.body_enc)
 
 
 class Message(models.Model):

@@ -296,14 +296,23 @@ def apply_fact(request, case_id):
 @client_only
 @require_GET
 def lawyers(request, case_id):
+    from django.conf import settings
+
+    from .models import Proposal
+
     case = client_case(request.user, case_id)
-    mandate = case.open_mandate()
+    accepted = case.mandates.filter(status=Mandate.Status.ACCEPTED).select_related("lawyer__user").first()
+    waiting = list(case.open_requests())
     past = case.mandates.exclude(status__in=[Mandate.Status.REQUESTED, Mandate.Status.ACCEPTED]).select_related("lawyer__user")
-    ctx = _ctx(case, "lawyers", past=past, factors=RANKING_FACTORS)
-    if not mandate and case.status == Case.Status.CONFIRMED:
+    proposals = list(Proposal.objects.filter(mandate__case=case).select_related("mandate__lawyer__user"))
+    Proposal.objects.filter(mandate__case=case, seen_at__isnull=True).update(seen_at=timezone.now())
+    ctx = _ctx(case, "lawyers", mandate=accepted, waiting=waiting, past=past, factors=RANKING_FACTORS, proposals=proposals,
+               max_parallel=settings.MAX_PARALLEL_REQUESTS, slots_left=max(0, settings.MAX_PARALLEL_REQUESTS - len(waiting)))
+    if not accepted and case.status in (Case.Status.CONFIRMED, Case.Status.SHARED) and len(waiting) < settings.MAX_PARALLEL_REQUESTS:
         matches, excluded, info = match_lawyers(case)
-        declined_ids = set(case.mandates.filter(status=Mandate.Status.DECLINED).values_list("lawyer_id", flat=True))
-        ctx.update(matches=[m for m in matches if m.lawyer.pk not in declined_ids], excluded_count=len(excluded), info=info,
+        skip = set(case.mandates.filter(status__in=[Mandate.Status.REQUESTED, Mandate.Status.DECLINED, Mandate.Status.EXPIRED])
+                   .values_list("lawyer_id", flat=True))
+        ctx.update(can_request=True, matches=[m for m in matches if m.lawyer.pk not in skip], excluded_count=len(excluded), info=info,
                    share_form=ShareForm(), needs_sensitive=case.has_sensitive_facts())
     return render(request, "cases/lawyers.html", ctx)
 
@@ -312,7 +321,7 @@ def lawyers(request, case_id):
 @require_POST
 def request_lawyer(request, case_id):
     case = client_case(request.user, case_id)
-    if case.status != Case.Status.CONFIRMED:
+    if case.status not in (Case.Status.CONFIRMED, Case.Status.SHARED):
         messages.error(request, "Please confirm your case summary first.")
         return redirect("cases:summary", case.pk)
     form = ShareForm(request.POST)
@@ -325,11 +334,12 @@ def request_lawyer(request, case_id):
         messages.error(request, "This lawyer is not available for your case any more. Please choose another.")
         return redirect("cases:lawyers", case.pk)
     try:
-        services.request_lawyer(case, request.user, match.lawyer, form.cleaned_data["scope"], match.score, match.reasons)
+        m = services.request_lawyer(case, request.user, match.lawyer, form.cleaned_data["scope"], match.score, match.reasons)
     except ValueError as exc:
         messages.error(request, str(exc))
         return redirect("cases:lawyers", case.pk)
-    messages.success(request, f"Sent to {match.lawyer.user.full_name}. You will see here when they reply.")
+    messages.success(request, f"Sent to {match.lawyer.user.full_name}. They have until {timezone.localtime(m.expires_at):%d %b, %H:%M} to answer; "
+                              "we remind them by email. The first lawyer to accept gets your case.")
     return redirect("cases:lawyers", case.pk)
 
 
@@ -337,9 +347,34 @@ def request_lawyer(request, case_id):
 @require_POST
 def withdraw(request, case_id):
     case = client_case(request.user, case_id)
-    mandate = get_object_or_404(Mandate, case=case, status=Mandate.Status.REQUESTED)
+    qs = Mandate.objects.filter(case=case, status=Mandate.Status.REQUESTED)
+    mandate = get_object_or_404(qs, pk=request.POST["mandate"]) if request.POST.get("mandate") else qs.first()
+    if not mandate:
+        raise Http404
     services.withdraw_mandate(mandate, request.user)
-    messages.info(request, "Request withdrawn. The lawyer can no longer see your case.")
+    messages.info(request, f"Request to {mandate.lawyer.user.full_name} withdrawn. They can no longer see your case.")
+    return redirect("cases:lawyers", case.pk)
+
+
+@client_only
+@require_POST
+def choose_proposal(request, case_id, proposal_id):
+    """Ask a lawyer who sent a proposal, once there is no accepted lawyer (for example after the first one closed)."""
+    from .models import Proposal
+
+    case = client_case(request.user, case_id)
+    proposal = get_object_or_404(Proposal.objects.select_related("mandate__lawyer__user"), pk=proposal_id, mandate__case=case)
+    old = proposal.mandate
+    lawyer = old.lawyer
+    if not (lawyer.is_verified and lawyer.user.is_active):
+        messages.error(request, "This lawyer is not available at the moment.")
+        return redirect("cases:lawyers", case.pk)
+    try:
+        services.request_lawyer(case, request.user, lawyer, old.scope or ["summary"], old.match_score, old.match_reasons)
+    except ValueError as exc:
+        messages.error(request, str(exc))
+        return redirect("cases:lawyers", case.pk)
+    messages.success(request, f"Sent to {lawyer.user.full_name}.")
     return redirect("cases:lawyers", case.pk)
 
 

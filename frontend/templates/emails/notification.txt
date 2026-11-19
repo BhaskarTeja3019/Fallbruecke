@@ -1,0 +1,12 @@
+{% autoescape off %}Hello {{ user.full_name }},
+
+{{ note.title }}
+
+{{ note.body }}
+
+Open Fallbrücke: {{ link }}
+
+For your privacy, this email contains no details of the case. Sign in to see them.
+
+Fallbrücke · Ihr Fall. Klar vorbereitet.
+{{ site }}{% endautoescape %}

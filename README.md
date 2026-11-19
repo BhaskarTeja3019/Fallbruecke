@@ -244,6 +244,16 @@ no LinkedIn token is stored and nothing is posted. Two-factor sign-in still appl
 
 People and existing users can connect LinkedIn under **Sign-in security**.
 
+## Requests to lawyers and follow-ups
+
+- A person can send their case to **up to 3 lawyers at once**. The **first to accept** gets it.
+- Each lawyer gets an email and an in-app notification, then **reminders after 24 and 48 hours**. After **72 hours** without an answer the request **expires** and the person is told.
+- A **decline needs a reason** (no capacity, outside specialisation, conflict, deadline, or other with a note). The person sees it.
+- When one lawyer accepts, the other requests become **"Taken by another lawyer"**: those lawyers are told by email and in the app, lose access, and can send the person a short **proposal** ("I'm also interested") from their inbox. The person sees proposals on the case page and can send the case to that lawyer later with one click.
+- Emails never contain case content, only what happened and a link. All of it is in the audit log.
+- Reminders run by themselves while the app is used. On a server, run `python manage.py send_followups` every 15 minutes and set `FOLLOWUPS_AUTORUN=false`.
+- Without email settings, emails are printed in the terminal. Set `EMAIL_HOST` and friends in `.env` to send real mail (see `.env.example`).
+
 ## AI accuracy test set
 
 `intelligence/evals/dataset.py` holds invented letters and sentences with the right answers. It measures:

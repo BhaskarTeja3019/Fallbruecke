@@ -6,6 +6,7 @@
   <p class="eyebrow text-accent-foreground">New request · step 1 of 2</p>
   <h1 class="page-title">Conflict check</h1>
   <p class="text-muted-foreground max-w-2xl">Before you see any case details, check that you have no conflict of interest (§43a(4) BRAO). Only the parties and the field are shown here.</p>
+  {% if mandate.hours_left is not None %}<span class="chip bg-warning-soft text-warning w-fit">{% icon 'clock' 'size-3' %} Please answer by {{ mandate.expires_at|date:"d M, H:i" }} · {{ mandate.hours_left }} h left · other lawyers may have this request too</span>{% endif %}
 </div>
 <div class="grid gap-6 lg:grid-cols-[1.4fr_1fr]">
   <section class="card flex flex-col gap-4 p-5">
@@ -27,7 +28,7 @@
       <p class="help">You can still accept or decline after reading the file.</p>
     </form>
     <form method="post" action="{% url 'lawyers:decide' case.pk %}" class="card flex flex-col gap-3 p-5">{% csrf_token %}
-      <input type="hidden" name="decision" value="decline"><input type="hidden" name="reason" value="Conflict of interest">
+      <input type="hidden" name="decision" value="decline"><input type="hidden" name="reason" value="conflict">
       <h2 class="font-semibold">Conflict of interest</h2>
       <p class="text-muted-foreground text-sm">Decline without seeing the file. The client is told you cannot take the case and can choose another lawyer.</p>
       <button class="btn btn-outline w-fit" type="submit">{% icon 'x' %} Decline: conflict of interest</button>
