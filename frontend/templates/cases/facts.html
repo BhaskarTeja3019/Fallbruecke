@@ -36,6 +36,7 @@
     <h2 class="font-display text-lg font-bold">Your story</h2>
     {% include "partials/field.html" with field=story_form.title %}
     {% include "partials/field.html" with field=story_form.story %}
+    {% if not locked %}{% voice_input "id_story" %}{% endif %}
     {% include "partials/field.html" with field=story_form.case_type %}
     <button type="submit" class="btn btn-primary w-fit" {% if locked %}disabled{% endif %}>Save story</button>
   </form>

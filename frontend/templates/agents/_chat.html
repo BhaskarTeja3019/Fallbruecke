@@ -7,7 +7,8 @@
     {% for t in turns %}
     <div class="flex {% if t.role == 'person' %}justify-end{% endif %}">
       <div class="max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed {% if t.role == 'person' %}bg-primary text-primary-foreground rounded-br-md{% else %}bg-muted rounded-bl-md{% endif %}">
-        <p class="whitespace-pre-line">{{ t.text }}</p>
+        <p class="whitespace-pre-line" id="turn-{{ forloop.counter }}">{{ t.text }}</p>
+        {% if t.role != 'person' %}{% speak_button "#turn-" "Listen" "" forloop.counter %}{% endif %}
       </div>
     </div>
     {% endfor %}
@@ -40,5 +41,6 @@
       <textarea id="answer" name="text" rows="2" maxlength="2000" required autofocus class="w-full flex-1 rounded-lg border border-input bg-card px-3 py-2 text-sm" placeholder="Type your answer…"></textarea>
       <button class="btn btn-primary" type="submit">{% icon 'send' %} Send</button>
     </form>
+    <div class="px-4 pb-4">{% voice_input "answer" compact=True %}</div>
   {% endif %}
 </section>

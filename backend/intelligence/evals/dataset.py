@@ -386,3 +386,28 @@ GENERATED = [
     ("soc-sanction-1", "The reduction applies from 01.10.2026.", True),
     ("soc-sanction-1", "The missed appointment was on 30.08.2026.", False),
 ]
+
+
+# Spoken stories: how people talk when they press "Speak", as a transcript would write it. No letter, no legal
+# words on purpose. Each line: (id, what the person said, the right case type).
+SPOKEN = [
+    ("spk-dismissal-en", "so um yesterday my boss called me in and basically they fired me, after six years, just like that, "
+                         "they said there's not enough work anymore", "employment.dismissal"),
+    ("spk-dismissal-de", "also mein Chef hat mich gestern rausgeschmissen, einfach so, nach sechs Jahren, ich hab den Brief "
+                         "noch in der Tasche", "employment.dismissal"),
+    ("spk-dismissal-tr", "dün işten çıkarıldım, patron artık iş yok dedi, altı yıldır orada çalışıyordum", "employment.dismissal"),
+    ("spk-wages-en", "my boss hasn't paid me for two months now, he keeps saying next week, next week", "employment.wages"),
+    ("spk-wages-de", "der Chef zahlt nicht, seit August kein Lohn, ich weiß nicht wie ich die Miete zahlen soll", "employment.wages"),
+    ("spk-rent-en", "the landlord sent a letter, he wants more rent, like a hundred euros more every month", "tenancy.rent_increase"),
+    ("spk-rent-de", "unser Vermieter will mehr Miete, er hat die Miete einfach um achtzig Euro erhöht", "tenancy.rent_increase"),
+    ("spk-notice-en", "my landlord wants to kick me out of my flat because his son needs it, I have to move out by spring",
+                      "tenancy.notice"),
+    ("spk-defects-de", "bei uns ist seit drei Wochen die Heizung kaputt und kein Warmwasser, und der Vermieter macht nichts",
+                       "tenancy.defects"),
+    ("spk-deposit-en", "I moved out in June and I still haven't got my deposit back, the flat was perfectly clean", "tenancy.deposit"),
+    ("spk-sanction-en", "the job centre cut my money because I missed one appointment, I was sick that day", "social.sanction"),
+    ("spk-support-en", "my ex doesn't pay for the kids anymore, since the summer nothing", "family.support"),
+    ("spk-fine-de", "ich bin geblitzt worden, auf der Stadtautobahn, jetzt kam Post mit Punkten", "traffic.fine"),
+    ("spk-gym-en", "I want to quit my gym membership but they won't let me cancel, they keep taking money", "consumer.subscription"),
+    ("spk-debt-en", "a debt collector keeps writing to me about some old phone bill I never had", "consumer.debt_collection"),
+]

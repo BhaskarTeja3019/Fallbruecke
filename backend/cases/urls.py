@@ -1,11 +1,13 @@
 from django.urls import path
 
-from . import views
+from . import views, voice_views
 
 app_name = "cases"
 urlpatterns = [
     path("", views.dashboard, name="dashboard"),
     path("cases/new/", views.new_case, name="new"),
+    path("voice/transcribe/", voice_views.transcribe, name="voice_transcribe"),
+    path("voice/browser-consent/", voice_views.browser_consent, name="voice_browser_consent"),
     path("cases/<uuid:case_id>/", views.overview, name="overview"),
     path("cases/<uuid:case_id>/facts/", views.facts, name="facts"),
     path("cases/<uuid:case_id>/type/", views.choose_type, name="choose_type"),

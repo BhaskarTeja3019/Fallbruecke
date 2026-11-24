@@ -160,3 +160,35 @@ def badge(status, label=None):
     css = STATUS_BADGES.get(status, "bg-muted text-muted-foreground")
     text = label or CROSSCHECK_LABELS.get(status) or str(status).replace("_", " ").capitalize()
     return format_html('<span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium whitespace-nowrap {}">{}</span>', css, text)
+
+
+@register.inclusion_tag("partials/voice.html", takes_context=True)
+def voice_input(context, target_id: str, compact: bool = False):
+    """Microphone for a text box: speech on this server by default, the browser's option only after consent."""
+    from django.conf import settings as s
+
+    from cases.voice_views import BROWSER_CONSENT_TEXT, browser_consent_given
+    from intelligence import speech
+
+    request = context.get("request")
+    user = getattr(request, "user", None)
+    server = speech.available()
+    browser_allowed = s.BROWSER_SPEECH_ALLOWED
+    return {
+        "show": bool(user and user.is_authenticated and getattr(user, "role", "") == "client" and (server or browser_allowed)),
+        "target_id": target_id,
+        "compact": compact,
+        "server": server,
+        "browser_allowed": browser_allowed,
+        "browser_ok": browser_consent_given(user) if user else False,
+        "consent_text": BROWSER_CONSENT_TEXT,
+        "languages": speech.LANGUAGES,
+        "max_seconds": s.SPEECH_MAX_SECONDS,
+        "csrf_token": context.get("csrf_token"),
+    }
+
+
+@register.inclusion_tag("partials/speak.html")
+def speak_button(target: str, label: str = "Read aloud", lang: str = "", suffix=""):
+    """Reads a piece of the page aloud with the browser's own voices. Nothing is sent anywhere."""
+    return {"target": f"{target}{suffix}", "label": label, "lang": lang}

@@ -268,6 +268,19 @@ REMINDER_AFTER_HOURS = tuple(int(h) for h in (env("REMINDER_AFTER_HOURS", "24,48
 FOLLOWUPS_AUTORUN = env_bool("FOLLOWUPS_AUTORUN", True) and "test" not in __import__("sys").argv[1:2]
 FOLLOWUP_TICK_SECONDS = int(env("FOLLOWUP_TICK_SECONDS", "300"))
 
+# ---------- Voice input ----------
+# Speech is turned into text on this server with Whisper (pip install -r requirements-voice.txt). Recordings are
+# never stored. The browser's own speech recognition is offered only after the person agrees, because Chrome sends
+# the audio to Google and Safari to Apple.
+SPEECH_ENABLED = env_bool("SPEECH_ENABLED", True)
+SPEECH_MODEL = env("SPEECH_MODEL", "small")              # tiny, base, small, medium: bigger = better and slower
+SPEECH_DEVICE = env("SPEECH_DEVICE", "cpu")
+SPEECH_COMPUTE_TYPE = env("SPEECH_COMPUTE_TYPE", "int8")  # int8 keeps memory low on an 8 GB laptop
+SPEECH_MAX_SECONDS = int(env("SPEECH_MAX_SECONDS", "300"))  # one recording, at most 5 minutes
+SPEECH_MAX_MB = int(env("SPEECH_MAX_MB", "15"))
+SPEECH_PER_HOUR = int(env("SPEECH_PER_HOUR", "40"))        # recordings per person per hour
+BROWSER_SPEECH_ALLOWED = env_bool("BROWSER_SPEECH_ALLOWED", True)
+
 # ---------- Two-factor sign-in ----------
 # Roles that must set up an authenticator app before using the platform (off in demo mode).
 REQUIRE_2FA_ROLES = [r.strip() for r in (env("REQUIRE_2FA_ROLES", "" if DEMO_MODE else "lawyer,admin") or "").split(",") if r.strip()]

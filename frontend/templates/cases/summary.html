@@ -68,7 +68,8 @@
 <div class="grid gap-6 lg:grid-cols-2">
   <section class="card flex flex-col gap-3 p-5">
     <h2 class="font-display text-lg font-bold">3. Summary</h2>
-    <p class="text-sm leading-relaxed">{{ result.summary }}</p>
+    <p class="text-sm leading-relaxed" id="summary-text">{{ result.summary }}</p>
+    {% speak_button "#summary-text" "Read aloud" case.language %}
     {% if result.timeline %}
     <h3 class="mt-2 text-sm font-semibold">Timeline</h3>
     <ol class="flex flex-col gap-2 border-l-2 pl-4 text-sm">

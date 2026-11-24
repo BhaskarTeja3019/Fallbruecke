@@ -254,10 +254,36 @@ People and existing users can connect LinkedIn under **Sign-in security**.
 - Reminders run by themselves while the app is used. On a server, run `python manage.py send_followups` every 15 minutes and set `FOLLOWUPS_AUTORUN=false`.
 - Without email settings, emails are printed in the terminal. Set `EMAIL_HOST` and friends in `.env` to send real mail (see `.env.example`).
 
+## Voice input and read aloud
+
+People can **talk instead of typing**: a **Speak** button sits under the story box (new case, Story & questions)
+and under the chat interview. The text appears in the box; the person reads it, corrects it and saves it themselves.
+
+- **Private by default:** the recording is turned into text **on this server** with Whisper (open source, offline).
+  The recording is deleted straight away and never stored. Only "a recording was transcribed, its length and
+  language" goes into the audit log, never the words.
+- **Any language:** German, English, Turkish, Arabic, Ukrainian, Russian, Polish, Farsi, Spanish and more ("Detect automatically").
+- **Faster browser option**, only after the person ticks "I agree": Chrome, Edge and Safari send the audio to
+  Google, Microsoft or Apple. The consent is stored and can be withdrawn with one click. Switch it off with `BROWSER_SPEECH_ALLOWED=false`.
+- **Read aloud:** a speaker button reads the interview questions and the case summary with the browser's own voices (nothing is sent anywhere).
+- Everyday words are understood: "they fired me", "rausgeschmissen", "kovuldum", "my landlord wants more rent",
+  "the job centre cut my money"; spoken dates like "the 18th of November" too. The accuracy test checks this
+  with 15 spoken stories.
+
+Set up server voice input once (about 500 MB download the first time):
+
+```powershell
+pip install -r requirements-voice.txt
+python manage.py speech_setup
+```
+
+If it is slow on your laptop, add `SPEECH_MODEL=base` to `.env` (faster, a bit less accurate).
+
 ## AI accuracy test set
 
 `intelligence/evals/dataset.py` holds invented letters and sentences with the right answers. It measures:
-case type, facts read by the rules, facts read by the AI reader (only quote-checked ones), and the advice filter.
+case type, facts read by the rules, facts read by the AI reader (only quote-checked ones), the advice filter,
+and case types found from everyday spoken stories (voice input, no letter).
 
 - **Admin console → AI accuracy → Run the test set** (with or without the AI model), or in the terminal:
   `python manage.py ai_accuracy` (add `--no-ai` for rules only, `--min 80` to fail below 80%).

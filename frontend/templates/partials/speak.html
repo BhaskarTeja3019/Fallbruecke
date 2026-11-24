@@ -1,0 +1,3 @@
+{% load ui %}<button type="button" hidden class="btn btn-ghost btn-sm w-fit" data-speak="{{ target }}"{% if lang %} data-speak-lang="{{ lang }}"{% endif %} aria-pressed="false">
+  {% icon 'volume-2' %} <span data-speak-label>{{ label }}</span>
+</button>

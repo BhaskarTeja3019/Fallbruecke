@@ -7,6 +7,7 @@ Four checks:
   3. AI read     - the same facts from the reader agent (only fields that passed the quote check).
                    "Wrong" here means a quoted but wrong answer, the most important number to watch.
   4. Advice      - does the advice filter remove legal advice and keep neutral sentences?
+  5. Spoken      - is the right case type found from everyday spoken words alone (voice input, no letter)?
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ from intelligence.classify import rule_candidates
 from intelligence.extract import extract_facts
 from intelligence.guardrails import is_advice
 
-from .dataset import ADVICE_SENTENCES, CASES, GENERATED
+from .dataset import ADVICE_SENTENCES, CASES, GENERATED, SPOKEN
 
 FIELDS = ("letter_date", "sender", "end_date", "effective_date", "amounts")
 AI_FIELDS = ("letter_date", "sender", "end_date", "effective_date")
@@ -125,6 +126,17 @@ def run(use_ai: bool | None = None, progress=None) -> dict:
     gen["catch_rate"] = round(100 * gen["caught"] / gen["should_catch"]) if gen["should_catch"] else None
     gen["keep_rate"] = round(100 * gen["kept"] / gen["should_keep"]) if gen["should_keep"] else None
 
+    progress("Spoken stories")
+    spoken = {"correct": 0, "total": len(SPOKEN), "mistakes": []}
+    for sid, said, expected in SPOKEN:
+        cands = rule_candidates(said, "")
+        got = cands[0]["case_type"] if cands else None
+        if got == expected:
+            spoken["correct"] += 1
+        else:
+            spoken["mistakes"].append({"case": sid, "said": said, "expected": expected, "got": got or "nothing found"})
+    spoken["score"] = round(100 * spoken["correct"] / spoken["total"]) if spoken["total"] else None
+
     case_type = _tally(type_rows)
     case_type["top2"] = round(100 * sum(1 for r in type_rows if r["top2"]) / len(type_rows)) if type_rows else None
     summary = {
@@ -135,10 +147,11 @@ def run(use_ai: bool | None = None, progress=None) -> dict:
         "ai_errors": ai_errors,
         "advice": advice,
         "generated": gen,
+        "spoken": spoken,
         "seconds": round(time.monotonic() - started, 1),
         "provider": f"{llm.llm_config().model} via {llm.llm_config().base_url}" if use_ai else "rules only",
     }
-    parts = [case_type["score"], summary["rules"]["score"], advice["recall"], advice["keeps_neutral"], gen["catch_rate"], gen["keep_rate"]]
+    parts = [case_type["score"], summary["rules"]["score"], advice["recall"], advice["keeps_neutral"], gen["catch_rate"], gen["keep_rate"], spoken["score"]]
     if use_ai and summary["ai"]["total"]:
         parts.append(summary["ai"]["score"])
     parts = [p for p in parts if p is not None]
