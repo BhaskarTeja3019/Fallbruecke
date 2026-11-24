@@ -231,3 +231,22 @@ class IdleTimeoutTests(TestCase):
         s.save()
         r = c.get("/app/", **H)
         self.assertEqual(r["Location"], "/accounts/sign-in/")
+
+
+class SpokenDateTests(TestCase):
+    """Dates said out loud, as a voice transcript writes them."""
+
+    def test_spoken_dates(self):
+        from datetime import date
+
+        from agents.interviewer import _parse_date
+        from intelligence.extract import find_dates
+
+        today = date(2026, 11, 24)
+        for said in ("on the 18th of November 2026", "November 18th, 2026", "am 18. November 2026"):
+            self.assertEqual(find_dates(said)[0][0], date(2026, 11, 18), said)
+        self.assertEqual(_parse_date("it was the 18th of November", today), date(2026, 11, 18))
+        self.assertEqual(_parse_date("am 18. November", today), date(2026, 11, 18))
+        self.assertEqual(_parse_date("December 3rd", today), date(2025, 12, 3))  # not in the future
+        self.assertEqual(_parse_date("vorgestern", today), date(2026, 11, 22))
+        self.assertIsNone(_parse_date("may I ask something", today))

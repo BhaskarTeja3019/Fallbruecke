@@ -66,6 +66,14 @@
     <progress class="meter" max="100" value="{{ s.advice.recall }}"></progress>
     <span class="help">of advice removed · {{ s.advice.keeps_neutral }}% of neutral sentences kept</span>
   </div>
+  {% if s.spoken %}
+  <div class="card flex flex-col gap-2 p-5">
+    <span class="text-muted-foreground text-sm">Spoken stories</span>
+    <span class="stat">{{ s.spoken.score }}%</span>
+    <progress class="meter" max="100" value="{{ s.spoken.score }}"></progress>
+    <span class="help">{{ s.spoken.correct }} of {{ s.spoken.total }} everyday spoken stories sorted right, without a letter</span>
+  </div>
+  {% endif %}
   {% if s.generated %}
   <div class="card flex flex-col gap-2 p-5">
     <span class="text-muted-foreground text-sm">Generated text check</span>
@@ -99,6 +107,14 @@
   <p class="help">Green: right · red: wrong · grey: not found. Hover a fact to see the expected and found value.</p>
 </section>
 
+{% if s.spoken.mistakes %}
+<section class="card flex flex-col gap-3 p-5">
+  <h2 class="section-title">Spoken story mistakes</h2>
+  <ul class="flex flex-col gap-2 text-sm">
+    {% for m in s.spoken.mistakes %}<li class="flex flex-wrap items-baseline gap-2">{% badge 'conflict' m.got|case_type_label %}<span>“{{ m.said }}”</span><span class="text-muted-foreground text-xs">expected {{ m.expected|case_type_label }}</span></li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% if s.generated.mistakes %}
 <section class="card flex flex-col gap-3 p-5">
   <h2 class="section-title">Generated text mistakes</h2>

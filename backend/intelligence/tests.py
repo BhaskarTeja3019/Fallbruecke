@@ -170,6 +170,7 @@ class AccuracyTests(TestCase):
         self.assertIsNone(s["ai"])
         self.assertGreaterEqual(s["rules"]["score"], 80)
         self.assertEqual(s["advice"]["recall"], 100)  # every advice sentence must be removed
+        self.assertGreaterEqual(s["spoken"]["score"], 90)  # everyday spoken stories (voice input) are sorted right
 
     def test_judge(self):
         from intelligence.evals.runner import judge

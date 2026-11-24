@@ -8,7 +8,7 @@
     <div class="card flex flex-col gap-2 p-5 text-sm">
       <h2 class="font-semibold">How the interview works</h2>
       <ul class="text-muted-foreground flex flex-col gap-1.5">
-        <li class="flex gap-2">{% icon 'message-square' 'size-4 mt-0.5' %} Answer in your own words, in English or German.</li>
+        <li class="flex gap-2">{% icon 'message-square' 'size-4 mt-0.5' %} Answer in your own words: type, or press Speak and talk.</li>
         <li class="flex gap-2">{% icon 'check' 'size-4 mt-0.5' %} You see what was understood before anything is saved.</li>
         <li class="flex gap-2">{% icon 'scale' 'size-4 mt-0.5' %} Questions about your chances are noted for your lawyer, not answered.</li>
         <li class="flex gap-2">{% icon 'lock' 'size-4 mt-0.5' %} {% if AI_PROVIDER == 'llm' %}Answers are understood by rules first; only unclear answers go to the AI, with names removed.{% else %}Answers are understood by built-in rules; no AI service is used.{% endif %}</li>

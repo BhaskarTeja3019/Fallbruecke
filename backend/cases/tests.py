@@ -1,4 +1,5 @@
 import hashlib
+import json
 
 from django.conf import settings
 from django.core.cache import cache
@@ -305,3 +306,127 @@ class TokenVaultTests(TestCase):
         case = self.make()
         plain = "The letter is dated 14.11.2026 and the amount is 9.600,00 €."
         self.assertEqual(case.cipher.decrypt_raw(case.cipher.encrypt_text(plain)), plain)
+
+
+class VoiceInputTests(Base):
+    """Talking instead of typing: text comes back for the person to check, the recording is never kept."""
+
+    def audio(self, size=2048, name="recording.webm", ctype="audio/webm"):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+
+        return SimpleUploadedFile(name, b"\x1a\x45\xdf\xa3" + b"0" * size, content_type=ctype)
+
+    def test_server_transcription_returns_text_and_logs_no_content(self):
+        from unittest import mock
+
+        from audit.models import AuditEvent
+        from intelligence import speech
+
+        said = "My boss fired me yesterday after six years."
+        with mock.patch.object(speech, "available", return_value=True), \
+             mock.patch.object(speech, "transcribe", return_value=speech.Transcript(said, "en", 2.1)):
+            r = self.client_for(self.owner).post("/app/voice/transcribe/", {"audio": self.audio(), "language": "en"}, **H)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["text"], said)
+        event = AuditEvent.objects.filter(action="voice.transcribed").get()
+        self.assertNotIn("fired", json.dumps(event.details))
+        self.assertEqual(event.details["characters"], len(said))
+        # nothing is saved to the case by transcribing: the person saves the text themselves
+        self.case.refresh_from_db()
+        self.assertNotIn("fired", self.case.story)
+
+    def test_not_set_up_and_errors_are_explained(self):
+        from unittest import mock
+
+        from intelligence import speech
+
+        c = self.client_for(self.owner)
+        with mock.patch.object(speech, "available", return_value=False):
+            self.assertEqual(c.post("/app/voice/transcribe/", {"audio": self.audio()}, **H).status_code, 503)
+        with mock.patch.object(speech, "available", return_value=True):
+            self.assertEqual(c.post("/app/voice/transcribe/", {}, **H).status_code, 400)
+            with mock.patch.object(speech, "transcribe", side_effect=speech.SpeechError("No speech was heard.")):
+                r = c.post("/app/voice/transcribe/", {"audio": self.audio()}, **H)
+        self.assertEqual(r.status_code, 400)
+        self.assertIn("No speech", r.json()["error"])
+
+    @override_settings(SPEECH_PER_HOUR=2)
+    def test_rate_limited(self):
+        from unittest import mock
+
+        from intelligence import speech
+
+        c = self.client_for(self.owner)
+        with mock.patch.object(speech, "available", return_value=True), \
+             mock.patch.object(speech, "transcribe", return_value=speech.Transcript("hello there", "en", 1.0)):
+            codes = [c.post("/app/voice/transcribe/", {"audio": self.audio()}, **H).status_code for _ in range(3)]
+        self.assertEqual(codes, [200, 200, 429])
+
+    def test_only_people_signed_in_can_use_it(self):
+        lawyer = make_lawyer("voicelawyer")
+        self.assertNotEqual(self.client_for(lawyer.user).post("/app/voice/transcribe/", {"audio": self.audio()}, **H).status_code, 200)
+        self.assertNotEqual(Client().post("/app/voice/transcribe/", {"audio": self.audio()}, **H).status_code, 200)
+
+    def test_upload_checks(self):
+        from intelligence import speech
+
+        with self.assertRaises(speech.SpeechError):
+            speech.check_upload("a.webm", 0, "audio/webm")
+        with self.assertRaises(speech.SpeechError):
+            speech.check_upload("a.pdf", 100, "application/pdf")
+        with override_settings(SPEECH_MAX_MB=1), self.assertRaises(speech.SpeechError):
+            speech.check_upload("a.webm", 2 * 1024 * 1024, "audio/webm")
+        speech.check_upload("a.ogg", 100, "audio/ogg;codecs=opus")
+
+    def test_recording_file_is_deleted_after_transcribing(self):
+        import os
+        from types import SimpleNamespace
+        from unittest import mock
+
+        from intelligence import speech
+
+        seen = {}
+
+        class FakeModel:
+            def transcribe(self, path, **kw):
+                seen["path"], seen["prompt"] = path, kw.get("initial_prompt")
+                self_exists = os.path.exists(path)
+                seen["existed"] = self_exists
+                return iter([SimpleNamespace(start=0.0, text=" Mein Vermieter will mehr Miete. ")]), SimpleNamespace(language="de")
+
+        with mock.patch.object(speech, "_get_model", return_value=FakeModel()):
+            t = speech.transcribe(self.audio(), "de")
+        self.assertEqual(t.text, "Mein Vermieter will mehr Miete.")
+        self.assertTrue(seen["existed"])
+        self.assertFalse(os.path.exists(seen["path"]))
+        self.assertIn("Kündigung", seen["prompt"])  # legal words given as a spelling hint
+
+    def test_browser_option_needs_consent_and_can_be_withdrawn(self):
+        from .models import Consent
+        from .voice_views import browser_consent_given
+
+        c = self.client_for(self.owner)
+        self.assertFalse(browser_consent_given(self.owner))
+        self.assertEqual(c.post("/app/voice/browser-consent/", {}, **H).status_code, 400)  # box not ticked
+        self.assertEqual(c.post("/app/voice/browser-consent/", {"agree": "yes"}, **H).status_code, 200)
+        self.assertTrue(browser_consent_given(self.owner))
+        consent = Consent.objects.get(user=self.owner, kind=Consent.Kind.BROWSER_SPEECH)
+        self.assertIn("Google", consent.details["text"])
+        c.post("/app/voice/browser-consent/", {"action": "withdraw"}, **H)
+        self.assertFalse(browser_consent_given(self.owner))
+        with override_settings(BROWSER_SPEECH_ALLOWED=False):
+            self.assertEqual(c.post("/app/voice/browser-consent/", {"agree": "yes"}, **H).status_code, 403)
+
+    def test_pages_show_microphone_and_read_aloud(self):
+        c = self.client_for(self.owner)
+        page = c.get("/app/cases/new/", **H)
+        self.assertContains(page, "data-voice")
+        self.assertContains(page, 'data-target="#id_story"')
+        self.assertIn("microphone=(self)", page["Permissions-Policy"])
+        facts = c.get(f"/app/cases/{self.case.pk}/facts/", **H)
+        self.assertContains(facts, "Speak instead of typing")
+        # lawyers never get the person's microphone widget
+        lawyer = make_lawyer("voicelawyer2")
+        self.assertNotContains(self.client_for(lawyer.user).get("/lawyer/", **H), "data-voice")
+        with override_settings(BROWSER_SPEECH_ALLOWED=False, SPEECH_ENABLED=False):
+            self.assertNotContains(c.get("/app/cases/new/", **H), "data-voice")

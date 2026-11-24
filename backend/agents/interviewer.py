@@ -15,7 +15,7 @@ from datetime import date, timedelta
 from django.utils import timezone
 
 from intelligence import llm
-from intelligence.extract import find_dates
+from intelligence.extract import _MONTH_NAMES, MONTHS, find_dates
 from intelligence.guardrails import pseudonymise
 from legal.questions import questions_for
 
@@ -91,11 +91,23 @@ def _parse_date(text: str, today: date):
     low = text.lower()
     if re.search(r"\b(today|heute)\b", low):
         return today
+    if re.search(r"\b(day before yesterday|vorgestern)\b", low):
+        return today - timedelta(days=2)
     if re.search(r"\b(yesterday|gestern)\b", low):
         return today - timedelta(days=1)
     found = find_dates(text)
     if found:
         return found[0][0]
+    # Spoken dates without a year: "on the 18th of November", "am 18. November", "November 18th"
+    m = re.search(rf"\b(\d{{1,2}})(?:st|nd|rd|th|\.)?\s+(?:of\s+)?({_MONTH_NAMES})\b", text, re.IGNORECASE)
+    n = None if m else re.search(rf"\b({_MONTH_NAMES})\.?\s+(?:the\s+)?(\d{{1,2}})(?:st|nd|rd|th)?\b", text, re.IGNORECASE)
+    if m or n:
+        day, month = (int(m.group(1)), m.group(2)) if m else (int(n.group(2)), n.group(1))
+        try:
+            d = date(today.year, MONTHS[month.lower().rstrip(".")], day)
+            return d if d <= today else date(today.year - 1, d.month, d.day)
+        except (ValueError, KeyError):
+            return None
     m = re.search(r"\b(\d{1,2})\.(\d{1,2})\.?(?!\d)", text)  # "26.10." without a year
     if m:
         try:

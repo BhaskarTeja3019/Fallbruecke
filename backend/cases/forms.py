@@ -14,7 +14,7 @@ class NewCaseForm(forms.Form):
                             widget=forms.TextInput(attrs={"class": INPUT, "placeholder": "e.g. Letter from my employer"}))
     story = forms.CharField(min_length=20, max_length=8000, label="What happened?",
                             widget=forms.Textarea(attrs={"class": INPUT, "rows": 7,
-                                                         "placeholder": "Describe it in your own words: what happened, when, and who is involved. English or German."}))
+                                                         "placeholder": "Describe it in your own words: what happened, when, and who is involved. You can also press Speak and tell it."}))
     language = forms.ChoiceField(choices=Case.Language.choices, initial="en", label="Language for your summary",
                                  widget=forms.Select(attrs={"class": INPUT}))
     city = forms.CharField(max_length=80, initial="Berlin", label="Your city", widget=forms.TextInput(attrs={"class": INPUT}))

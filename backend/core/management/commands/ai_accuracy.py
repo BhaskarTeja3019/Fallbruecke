@@ -35,6 +35,11 @@ class Command(BaseCommand):
         a = s["advice"]
         self.stdout.write(f"  {'Advice removed':<26} {a['recall']}%")
         self.stdout.write(f"  {'Neutral sentences kept':<26} {a['keeps_neutral']}%")
+        sp = s.get("spoken")
+        if sp:
+            self.stdout.write(f"  {'Spoken stories (no letter)':<26} {sp['score']}%  ({sp['correct']} of {sp['total']})")
+            for m in sp["mistakes"]:
+                self.stdout.write(f"    - {m['case']}: expected {m['expected']}, got {m['got']}")
         g = s.get("generated")
         if g:
             self.stdout.write(f"  {'Generated text: bad caught':<26} {g['catch_rate']}%  ({g['caught']} of {g['should_catch']})")

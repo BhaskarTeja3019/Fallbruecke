@@ -1,0 +1,39 @@
+{% load ui %}{% if show %}
+<div hidden class="voice flex flex-col gap-2 rounded-lg border border-dashed p-3" data-voice
+     data-target="#{{ target_id }}" data-max="{{ max_seconds }}"
+     data-server="{{ server|yesno:'1,0' }}" data-browser-allowed="{{ browser_allowed|yesno:'1,0' }}" data-browser-ok="{{ browser_ok|yesno:'1,0' }}"
+     data-transcribe-url="{% url 'cases:voice_transcribe' %}" data-consent-url="{% url 'cases:voice_browser_consent' %}">
+  {% csrf_token %}
+  <div class="flex flex-wrap items-center gap-2">
+    <button type="button" class="btn btn-outline" data-voice-toggle aria-pressed="false">
+      <span class="inline-flex items-center gap-2" data-voice-idle>{% icon 'mic' %} {% if compact %}Speak{% else %}Speak instead of typing{% endif %}</span>
+      <span hidden class="inline-flex items-center gap-2" data-voice-live>{% icon 'square' 'size-4 text-destructive' %} Stop <span class="tabular-nums" data-voice-timer>0:00</span></span>
+    </button>
+    <label class="sr-only" for="{{ target_id }}-voice-lang">Language you speak</label>
+    <select id="{{ target_id }}-voice-lang" class="rounded-lg border border-input bg-card px-2 py-2 text-sm" data-voice-lang>
+      {% for code, name in languages %}<option value="{{ code }}">{{ name }}</option>{% endfor %}
+    </select>
+  </div>
+  <p class="text-muted-foreground text-xs" data-voice-status aria-live="polite">
+    {% if server %}Talk in your own words, in any language. You can check and correct the text before you save it. The recording is not stored.{% elif browser_ok %}Uses your browser's speech recognition, as you agreed.{% else %}Voice input on this server is not set up yet.{% endif %}
+  </p>
+  {% if browser_allowed %}
+  <div class="flex flex-col gap-2 text-xs" data-voice-browser>
+    {% if browser_ok %}
+      <p class="text-muted-foreground">Using your browser's speech recognition: your browser's maker receives the audio.
+        <button type="button" class="underline" data-voice-withdraw>Stop using it</button></p>
+    {% else %}
+      <button type="button" class="text-muted-foreground w-fit underline" data-voice-offer>{% if server %}Faster option: use my browser's speech recognition{% else %}Use my browser's speech recognition{% endif %}</button>
+      <div hidden class="bg-accent/60 flex flex-col gap-2 rounded-lg p-3" data-voice-consent>
+        <p>{{ consent_text }}</p>
+        <label class="flex items-start gap-2"><input type="checkbox" class="mt-0.5 size-4" data-voice-agree> <span>I agree</span></label>
+        <div class="flex gap-2">
+          <button type="button" class="btn btn-primary btn-sm" data-voice-accept>Use my browser</button>
+          <button type="button" class="btn btn-outline btn-sm" data-voice-cancel>{% if server %}Keep the private option{% else %}Cancel{% endif %}</button>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endif %}

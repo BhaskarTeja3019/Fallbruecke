@@ -1,0 +1,3 @@
+# Optional: voice input turned into text on this server (Whisper, runs offline after the first download).
+# Install with:  pip install -r requirements-voice.txt   then once:  python manage.py speech_setup
+faster-whisper==1.2.1
