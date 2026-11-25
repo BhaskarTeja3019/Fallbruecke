@@ -37,9 +37,16 @@ def _fmt(iso: str | None) -> str:
 
 
 def merge_document_facts(per_document: list[dict]) -> dict:
-    """Combine facts from several documents. The main letter (doc_type 'letter'/'court'/'authority') wins."""
+    """Combine facts from several documents. The main letter wins: a letter, court or authority document first,
+    and among those the most recent one (the letter that started the problem is usually newer than a contract)."""
     merged: dict = {}
-    ordered = sorted(per_document, key=lambda d: 0 if d.get("doc_type") in ("letter", "court", "authority") else 1)
+
+    def newest_first(d):
+        main = 0 if d.get("doc_type") in ("letter", "court", "authority") else 1
+        letter = parse_date(d.get("letter_date"))
+        return (main, -(letter.toordinal() if letter else 0))
+
+    ordered = sorted(per_document, key=newest_first)
     for doc in ordered:
         for key in ("letter_date", "end_date", "effective_date", "sender", "kind_hint"):
             if doc.get(key) and key not in merged:

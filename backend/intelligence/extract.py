@@ -118,7 +118,10 @@ END_HINTS = re.compile(
 )
 EFFECTIVE_HINTS = re.compile(r"(ab dem|ab|mit wirkung ab|from|as of|starting)\s*$", re.IGNORECASE)
 AMOUNT = re.compile(r"(?:€\s?(\d{1,3}(?:[.\s]\d{3})*(?:,\d{2})?|\d+(?:,\d{2})?))|(?:(\d{1,3}(?:[.\s]\d{3})*(?:,\d{2})?|\d+(?:,\d{2})?)\s?(?:€|EUR|Euro))")
-LEGAL_FORM = re.compile(r"\b(GmbH|AG|UG|KG|OHG|e\.K\.|GbR|Hausverwaltung|Amtsgericht|Arbeitsgericht|Landgericht|Jobcenter|Agentur für Arbeit|Familiengericht|Finanzamt|Bezirksamt)\b")
+LEGAL_FORM = re.compile(
+    r"\b(GmbH|AG|UG|KG|OHG|e\.K\.|e\.V\.|GbR|SE|Hausverwaltung|Amtsgericht|Arbeitsgericht|Landgericht|Sozialgericht|Verwaltungsgericht|"
+    r"Jobcenter|Agentur für Arbeit|Familiengericht|Finanzamt|Bezirksamt|Polizei|Bußgeldstelle|Bussgeldstelle|Landesamt|Versorgungsamt|"
+    r"Ausländerbehörde|Krankenkasse|Rentenversicherung|Familienkasse|Senatsverwaltung)\b")
 
 
 def _to_date(groups, style) -> date | None:
