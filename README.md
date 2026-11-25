@@ -254,6 +254,19 @@ People and existing users can connect LinkedIn under **Sign-in security**.
 - Reminders run by themselves while the app is used. On a server, run `python manage.py send_followups` every 15 minutes and set `FOLLOWUPS_AUTORUN=false`.
 - Without email settings, emails are printed in the terminal. Set `EMAIL_HOST` and friends in `.env` to send real mail (see `.env.example`).
 
+## The intake assistant (chat interview)
+
+The assistant asks the questions for the case type, one at a time, and helps the person answer them. All of this
+is fixed rules and prepared text, so it costs **no AI tokens** (the AI model is only asked when the rules cannot read an answer):
+
+- It says up front what it will ask and which papers to keep nearby, and shows "Question 3 of 12".
+- "which date?", "what do you mean?", "wo finde ich das?" get a plain explanation: why it matters and where to find it
+  (texts in `legal/questions.py` → `EXPLAIN`).
+- Answers it can already see are suggested for a Yes/No: the sender, letter date and end date from uploaded letters,
+  and dates in the story ("handed me a letter on the 18th of November", "dated the 16th", "since March 2019").
+- If no topic is chosen yet, it suggests one from the story ("this sounds like: a dismissal. Is that right?").
+- "I don't know" skips the question and says where to find the answer later.
+
 ## Voice input and read aloud
 
 People can **talk instead of typing**: a **Speak** button sits under the story box (new case, Story & questions)

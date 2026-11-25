@@ -250,3 +250,130 @@ class SpokenDateTests(TestCase):
         self.assertEqual(_parse_date("December 3rd", today), date(2025, 12, 3))  # not in the future
         self.assertEqual(_parse_date("vorgestern", today), date(2026, 11, 22))
         self.assertIsNone(_parse_date("may I ask something", today))
+
+
+class HelpfulInterviewTests(TestCase):
+    """The intake assistant explains itself, suggests what it already knows and shows progress (rules, no AI)."""
+
+    STORY = ("I have worked as a dispatcher at Havelpark Spedition since March 2019. On the 18th of November my manager handed me a letter. "
+             "It was dated the 16th of November and says my job ends on the 31st of January.")
+
+    def setUp(self):
+        self.user = User.objects.create_user("d@example.com", "x" * 12, full_name="Daniel Brandt")
+        self.case = services.create_case(self.user, "Dismissal", self.STORY, "en", "Berlin")
+        services.update_story_and_type(self.case, self.user, self.case.story, "employment.dismissal")
+
+    def last_reply(self):
+        return self.case.interview.filter(role="assistant").last().text
+
+    def skip_to(self, key):
+        for _ in range(15):
+            pending = self.case.interview.filter(state__in=[InterviewTurn.State.ASKED, InterviewTurn.State.PROPOSED]).last()
+            if pending.question_key == key:
+                return pending
+            if pending.state == InterviewTurn.State.PROPOSED:
+                interviewer.confirm(self.case, False)
+            interviewer.answer(self.case, "skip")
+        self.fail(f"never reached {key}")
+
+    def test_welcome_lists_what_is_needed_and_progress_is_shown(self):
+        interviewer.start(self.case)
+        welcome = self.case.interview.first().text
+        self.assertIn("short questions about the facts", welcome)
+        self.assertIn("letter", welcome)
+        self.assertIn("Question 1 of", self.last_reply())
+
+    def test_which_date_gets_an_explanation_not_an_error(self):
+        interviewer.start(self.case)
+        turn = self.skip_to("start_date")
+        self.assertEqual(turn.value[:7], "2019-03")  # "since March 2019" in the story is suggested
+        interviewer.confirm(self.case, False)  # the person wants to answer it themselves
+        interviewer.answer(self.case, "which date?")
+        reply = self.last_reply()
+        self.assertNotIn("didn't catch", reply)
+        self.assertIn("employment contract", reply)
+        interviewer.answer(self.case, "wo finde ich das?")
+        self.assertIn("Good question", self.last_reply())
+        # a free-text question is not filled with the person's question
+        case = Case.objects.get(pk=self.case.pk)
+        self.assertNotIn("start_date", case.facts)
+
+    def test_question_back_on_a_text_question_is_not_saved_as_the_answer(self):
+        interviewer.start(self.case)
+        interviewer.answer(self.case, "what do you mean?")
+        self.assertIn("top of the letter", self.last_reply())
+        self.assertIsNone(interviewer.proposed_turn(self.case))
+
+    def test_dates_from_the_story_are_suggested_for_confirmation(self):
+        interviewer.start(self.case)
+        turn = self.skip_to("letter_date")
+        self.assertEqual(turn.state, InterviewTurn.State.PROPOSED)
+        from django.utils import timezone
+
+        expect = lambda said: interviewer._parse_date(said, timezone.localdate()).isoformat()  # noqa: E731 - year depends on today
+        self.assertEqual(turn.value, expect("16 November"))
+        self.assertIn("your story", turn.text)
+        interviewer.confirm(self.case, True)
+        turn = self.case.interview.filter(state=InterviewTurn.State.PROPOSED).last()
+        self.assertEqual(turn.question_key, "received_date")
+        self.assertEqual(turn.value, expect("18 November"))  # "handed me a letter" sentence, not the "dated" one
+        interviewer.confirm(self.case, False)  # wrong: the person types it instead
+        self.assertEqual(self.case.interview.filter(state=InterviewTurn.State.ASKED).last().question_key, "received_date")
+        interviewer.answer(self.case, "the 19th of November")
+        self.assertIn("19 November", interviewer.proposed_turn(self.case)["shown"])
+
+    def test_document_facts_are_suggested(self):
+        from cases.models import Analysis
+
+        Analysis.objects.create(case=self.case, result_enc=self.case.cipher.encrypt_json(
+            {"document_facts": {"sender": "Havelpark Spedition GmbH · Am Westhafen 7 · 13353 Berlin", "end_date": "2027-01-31"}}))
+        interviewer.start(self.case)
+        first = self.case.interview.filter(state=InterviewTurn.State.PROPOSED).last()
+        self.assertEqual(first.question_key, "other_party")
+        self.assertEqual(first.value, "Havelpark Spedition GmbH")
+        self.assertIn("uploaded letter", first.text)
+        self.assertEqual(interviewer.suggestion(self.case, next(q for q in interviewer.questions_for(self.case.case_type)
+                                                                 if q.key == "employment_end_date"))[0], "2027-01-31")
+
+    def test_dont_know_says_where_to_look_later(self):
+        interviewer.start(self.case)
+        self.skip_to("start_date")
+        interviewer.confirm(self.case, False)
+        interviewer.answer(self.case, "I don't know")
+        self.assertIn("If you find it later", self.case.interview.filter(role="assistant").order_by("-created_at", "-pk")[1].text)
+
+
+class TopicSuggestionTests(TestCase):
+    """With no topic chosen, the assistant suggests one from the story instead of sending the person away."""
+
+    def setUp(self):
+        self.user = User.objects.create_user("t@example.com", "x" * 12, full_name="Tara Test")
+        self.case = services.create_case(self.user, "Help", "My boss fired me yesterday after six years, I got the letter by post.", "en", "Berlin")
+
+    def test_topic_suggested_confirmed_then_questions(self):
+        turn = interviewer.start(self.case)
+        self.assertEqual(turn.question_key, interviewer.TOPIC_KEY)
+        self.assertEqual(turn.value, "employment.dismissal")
+        self.assertEqual(interviewer.proposed_turn(self.case)["question"].label, "What is this about?")
+        interviewer.confirm(self.case, True)
+        case = Case.objects.get(pk=self.case.pk)
+        self.assertEqual(case.case_type, "employment.dismissal")
+        self.assertTrue(case.case_type_confirmed)
+        self.assertIn("Question 1 of", case.interview.filter(role="assistant").last().text)
+
+    def test_rejected_topic_tries_the_next_or_points_to_the_form(self):
+        interviewer.start(self.case)
+        for _ in range(4):
+            if not interviewer.proposed_turn(self.case):
+                break
+            interviewer.confirm(self.case, False)
+        self.assertIn("choose the topic yourself", self.case.interview.filter(role="assistant").last().text)
+        self.assertFalse(Case.objects.get(pk=self.case.pk).case_type)
+
+    def test_interview_page_opens_with_a_suggestion(self):
+        c = Client()
+        c.force_login(self.user)
+        r = c.get(f"/app/cases/{self.case.pk}/interview/", **H)
+        self.assertContains(r, "this sounds like")
+        empty = services.create_case(self.user, "Nothing", "", "en", "Berlin")
+        self.assertEqual(c.get(f"/app/cases/{empty.pk}/interview/", **H).status_code, 302)

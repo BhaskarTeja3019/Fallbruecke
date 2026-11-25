@@ -70,7 +70,8 @@ CASE_TYPES: dict[str, CaseType] = {
         _CT("employment.dismissal", "employment", "Dismissal",
             ("kündigung", "gekündigt", "kündige", "dismiss", "fired", "termination letter", "terminated", "notice of termination", "let go",
              # everyday and spoken words
-             "sacked", "laid off", "lost my job", "gefeuert", "entlassen", "entlassung", "rausgeschmissen", "job verloren",
+             "sacked", "laid off", "lost my job", "my job ends", "job will end", "ends my job", "ending my job", "end my employment",
+             "letting me go", "my last working day", "mein letzter arbeitstag", "arbeitsverhältnis endet", "gefeuert", "entlassen", "entlassung", "rausgeschmissen", "job verloren",
              "arbeit verloren", "kovuldum", "işten çıkar", "işimi kaybettim", "zwolnion", "звільнили", "уволили", "طردوني", "فصلوني")),
         _CT("employment.termination_agreement", "employment", "Termination agreement",
             ("aufhebungsvertrag", "termination agreement", "mutual termination", "aufhebung")),

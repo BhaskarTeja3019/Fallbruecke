@@ -20,6 +20,62 @@ class Question:
     sensitive: bool = False  # special category data (GDPR Art. 9) -> needs explicit consent
 
 
+# Plain-language explanations for the intake assistant: why a question matters and where to find the answer.
+# Fixed text, no AI. Used when the person asks "which date?", "what do you mean?", "wo finde ich das?".
+EXPLAIN: dict[str, tuple[str, str]] = {
+    # key: (why we ask, where to find it / an example)
+    "other_party": ("Your lawyer needs to know who the dispute is with, to check for conflicts and to write to them.",
+                    "It is usually the sender at the top of the letter, e.g. \"Havelpark Spedition GmbH\" or \"Jobcenter Berlin Mitte\"."),
+    "job_title": ("Your role helps your lawyer understand your situation at work.", "Your job title from the contract or payslip, e.g. \"Dispatcher\" or \"Sales assistant\"."),
+    "start_date": ("How long you have worked there decides which protections and notice periods apply.",
+                   "Look in your employment contract (\"Beginn\" or \"start\") or on a payslip (\"Eintritt\"). The month and year are enough, e.g. \"March 2019\"."),
+    "letter_date": ("The date on the letter shows when it was written. Your lawyer compares it with the day you received it.",
+                    "It is printed on the letter itself, usually at the top right next to the city, e.g. \"Berlin, 16.11.2026\"."),
+    "received_date": ("Deadlines usually start on the day the letter reached you, not the date printed on it. This is the most important date.",
+                      "The day it was in your letterbox or handed to you, e.g. \"18 November\" or \"yesterday\"."),
+    "delivery": ("How the letter reached you can matter for whether it is valid and when deadlines start.",
+                 "Was it handed to you, posted, or sent by email or messenger?"),
+    "signed_by_hand": ("A dismissal in Germany must be signed by hand on paper. Your lawyer will check this.",
+                       "Look at the bottom of the original letter: a pen signature, not a printed or scanned name."),
+    "employment_end_date": ("This is the day the job would end. Your lawyer checks whether the notice period was kept.",
+                            "Look for \"zum\", \"endet am\" or \"to end on\" in the letter, e.g. \"zum 31.01.2027\"."),
+    "company_size": ("In Germany, dismissal protection (KSchG) depends on whether more than 10 people work there.",
+                     "Count everyone who works for the employer, including part-time staff. A rough idea is fine."),
+    "works_council": ("If there is a works council (Betriebsrat), it must be heard before a dismissal.",
+                      "A group of elected colleagues who represent the staff. Often mentioned in the letter (\"Der Betriebsrat wurde angehört\")."),
+    "special_protection": ("Some people have extra protection against dismissal. This is sensitive, so it is only saved with your consent.",
+                           "Choose \"None of these\" if nothing applies."),
+    "reason_given": ("The reason the employer gives helps your lawyer understand the case.",
+                     "Copy it from the letter, or write what you were told, e.g. \"job moved to Hamburg\"."),
+    "amount_owed": ("Your lawyer needs to know what exactly is missing.", "For example \"October salary, 2,300 euros\" or \"40 overtime hours\"."),
+    "wage_due_date": ("Some claims run out if not raised in time, so the due date matters.", "Usually the end of the month, or as written in your contract."),
+    "city": ("Rent rules depend on the city.", "The city where the flat is, e.g. \"Berlin\"."),
+    "tenancy_start": ("How long you have rented changes notice periods and rent rules.", "The start date in your rental contract (Mietvertrag)."),
+    "current_rent": ("Your lawyer compares it with the new rent and local rent levels.", "The rent without heating and service charges (\"Kaltmiete\"), from your contract or bank transfer."),
+    "proposed_rent": ("The size of the increase decides whether it can be challenged.", "The new cold rent in the landlord's letter."),
+    "increase_effective_date": ("You may have time to agree or object before this date.", "Look for \"ab dem\" or \"from\" in the landlord's letter."),
+    "tenancy_end_date": ("This is when the landlord wants you to leave.", "Look for \"zum\" or \"räumen bis\" in the letter."),
+    "goal": ("Knowing what you want helps your lawyer choose the right way forward.", "For example \"keep my job\", \"get a fair payment\" or \"stay in my flat\"."),
+}
+
+KIND_EXAMPLE = {
+    "date": "a date, for example 18.11.2026, \"18 November\" or \"yesterday\"",
+    "number": "a number, for example 850",
+    "text": "a short answer in your own words",
+    "longtext": "a few sentences in your own words",
+}
+
+
+def explain(q: "Question") -> str:
+    why, where = EXPLAIN.get(q.key, ("", ""))
+    parts = [p for p in (why, where or q.help) if p]
+    if q.kind == "choice":
+        parts.append("You can answer: " + ", ".join(label for _, label in q.choices) + ".")
+    elif q.kind in KIND_EXAMPLE:
+        parts.append(f"Please give {KIND_EXAMPLE[q.kind]}.")
+    return " ".join(parts) or "Please answer in your own words, or type \"skip\"."
+
+
 Q = Question
 
 GENERIC = [

@@ -70,11 +70,11 @@ def _chat_ctx(case):
 @require_GET
 def interview(request, case_id):
     case = client_case(request.user, case_id)
-    if not case.case_type:
-        messages.info(request, "Please choose what this is about first; then the interview can ask the right questions.")
-        return redirect("cases:facts", case.pk)
     if case.status not in LOCKED:
-        interviewer.start(case)
+        interviewer.start(case)  # with no topic yet, the assistant suggests one from the story
+    if not case.case_type and not case.interview.filter(question_key=interviewer.TOPIC_KEY).exists():
+        messages.info(request, "Please tell your story or choose what this is about first; then the interview can ask the right questions.")
+        return redirect("cases:facts", case.pk)
     from cases.views import _ctx
 
     chat = _chat_ctx(case)
