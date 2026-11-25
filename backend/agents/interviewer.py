@@ -5,6 +5,11 @@ The person answers in their own words, one question at a time. Fixed rules decid
 comes next (from the question set for the topic). The agent only turns the free-text answer into a
 value (a date, a choice, a number) and always shows it back for confirmation before saving.
 Questions about chances, validity or what to do are not answered: they are noted for the lawyer.
+
+To help the person (all by fixed rules, no AI tokens):
+  * it says up front what it will ask and which papers to keep nearby, and shows "question 3 of 9";
+  * "which date?", "what do you mean?", "wo finde ich das?" get a plain explanation: why it matters and where to look;
+  * answers it can already see (in the uploaded letter or in the story) are suggested, and the person only confirms.
 """
 from __future__ import annotations
 
@@ -17,7 +22,7 @@ from django.utils import timezone
 from intelligence import llm
 from intelligence.extract import _MONTH_NAMES, MONTHS, find_dates
 from intelligence.guardrails import pseudonymise
-from legal.questions import questions_for
+from legal.questions import EXPLAIN, explain, questions_for
 
 from .models import InterviewTurn
 
@@ -32,6 +37,24 @@ SKIP = re.compile(r"^\s*(skip|pass|weiter|überspringen|don'?t know|i don'?t kno
 YES = re.compile(r"^\s*(yes|yeah|yep|ja|jo|correct|right|stimmt|genau)\b", re.IGNORECASE)
 NO = re.compile(r"^\s*(no|nope|nein|not)\b", re.IGNORECASE)
 UNSURE = re.compile(r"(not sure|unsure|don'?t know|weiß nicht|unsicher|maybe|vielleicht)", re.IGNORECASE)
+
+# The person asks what a question means or where to find the answer.
+HELP = re.compile(
+    r"\b(which|what do you mean|what does .{0,30} mean|meaning|where (do|can|would) i (find|see|look)|where is|how do i know|"
+    r"don'?t understand|not understand|explain|help|example|"
+    r"welche[rsn]?|was meinst|was bedeutet|wo finde|wo steht|wie meinst|verstehe (das )?nicht|erklär|beispiel|hilfe)\b|^\s*\?+\s*$",
+    re.IGNORECASE,
+)
+DONT_KNOW = re.compile(r"(don'?t know|no idea|not sure|weiß (ich )?nicht|keine ahnung)", re.IGNORECASE)
+
+# Words in the story that tell which date is meant (English and German).
+STORY_HINTS = {
+    "received_date": re.compile(r"\b(received|got (it|the letter|a letter)|handed (me|it|over)|gave me|came in the (post|mail)|arrived|"
+                                r"bekommen|erhalten|übergeben|zugestellt|im briefkasten)\b", re.IGNORECASE),
+    "letter_date": re.compile(r"\b(dated|datiert|letter (is |was )?from|schreiben vom|brief vom)\b", re.IGNORECASE),
+    "start_date": re.compile(r"\b(since|started|began|joined|seit|angefangen|eingestellt|arbeite .{0,30} seit)\b", re.IGNORECASE),
+    "tenancy_start": re.compile(r"\b(since|moved in|live there since|seit|eingezogen|wohne .{0,30} seit)\b", re.IGNORECASE),
+}
 
 ADVICE_REPLY = ("I can't judge your chances or tell you what to do. That is your lawyer's job, and I don't want to give you a wrong answer. "
                 "I've noted your question so your lawyer sees it. Let's continue with the facts.")
@@ -58,6 +81,41 @@ def next_question(case):
     return None
 
 
+def progress(case, q) -> str:
+    qs = questions_for(case.case_type)
+    keys = [x.key for x in qs]
+    return f"Question {keys.index(q.key) + 1} of {len(keys)}" if q.key in keys else ""
+
+
+def _clean_party(line: str) -> str:
+    return re.split(r"\s+[·|•]\s+|,\s+\d|\s{2,}", line.strip())[0].strip(" ,;")[:120]
+
+
+def suggestion(case, q, today: date | None = None):
+    """An answer the assistant can already see, as (value, where it was found). Rules only."""
+    today = today or timezone.localdate()
+    analysis = case.latest_analysis()
+    doc = (analysis.result or {}).get("document_facts", {}) if analysis else {}
+    from_doc = {
+        "letter_date": doc.get("letter_date"),
+        "employment_end_date": doc.get("end_date"),
+        "tenancy_end_date": doc.get("end_date"),
+        "increase_effective_date": doc.get("effective_date"),
+        "other_party": _clean_party(doc["sender"]) if doc.get("sender") else None,
+    }.get(q.key)
+    if from_doc:
+        return from_doc, "your uploaded letter"
+    hint = STORY_HINTS.get(q.key)
+    if hint and q.kind == "date" and case.story:
+        other = {"received_date": STORY_HINTS["letter_date"], "letter_date": STORY_HINTS["received_date"]}.get(q.key, re.compile(r"(?!x)x"))
+        for sentence in re.split(r"(?<=[.!?])\s+|\n+", case.story):
+            if hint.search(sentence) and not other.search(sentence):
+                d = _parse_date(sentence, today)
+                if d and d <= today:
+                    return d.isoformat(), "your story"
+    return None
+
+
 def ask_next(case) -> InterviewTurn | None:
     """Post the next question (once). Returns None when all questions are answered."""
     pending = case.interview.filter(state__in=[InterviewTurn.State.ASKED, InterviewTurn.State.PROPOSED]).last()
@@ -68,21 +126,73 @@ def ask_next(case) -> InterviewTurn | None:
         if not case.interview.filter(question_key="__done__").exists():
             _add(case, InterviewTurn.Role.ASSISTANT, "Thank you, that's all my questions for now. You can review everything in Summary.", key="__done__")
         return None
-    text = q.label
+    step = progress(case, q)
+    found = suggestion(case, q)
+    if found:
+        value, where = found
+        text = f"{step}: {q.label}\nIn {where} I found: {display(q, value)}. Is that right?"
+        return _add(case, InterviewTurn.Role.ASSISTANT, text, InterviewTurn.State.PROPOSED, q.key, value)
+    text = f"{step}: {q.label}" if step else q.label
     if q.kind == "choice":
         text += " (" + " / ".join(label for _, label in q.choices) + ")"
-    if q.help:
-        text += f"\n{q.help}"
-    text += "\nYou can also type \"skip\"."
+    where = EXPLAIN.get(q.key, ("", ""))[1] or q.help
+    if where:
+        text += f"\n{where}"
+    text += "\nNot sure what I mean? Just ask. Or type \"skip\"."
     return _add(case, InterviewTurn.Role.ASSISTANT, text, InterviewTurn.State.ASKED, q.key)
 
 
-def start(case):
+TOPIC_KEY = "__topic__"
+
+
+def topic_candidates(case) -> list[str]:
+    """Case types the story (and documents) point to, best first. Rules only."""
+    from intelligence.classify import rule_candidates
+    from legal.catalog import CASE_TYPES
+
+    analysis = case.latest_analysis()
+    cands = (analysis.result or {}).get("candidates") if analysis else None
+    if not cands:
+        cands = rule_candidates(case.story or "", "", limit=3)
+    return [c["case_type"] for c in cands if c.get("case_type") in CASE_TYPES]
+
+
+def suggest_topic(case, skip: tuple[str, ...] = ()) -> InterviewTurn | None:
+    """No topic chosen yet: suggest one from the story instead of sending the person away."""
+    from legal.catalog import AREAS, CASE_TYPES
+
+    options = [c for c in topic_candidates(case) if c not in skip]
+    if not options:
+        return None
+    ct = CASE_TYPES[options[0]]
     if not case.interview.exists():
         _add(case, InterviewTurn.Role.ASSISTANT,
-             "Hello! I'll ask you a few short questions about the facts. Answer in your own words. "
-             "I'll show you what I understood before anything is saved. I can't give legal advice; your lawyer does that.")
+             "Hello! Before I ask about the details, let's make sure I understood what this is about. "
+             "I can't give legal advice; your lawyer does that.")
+    return _add(case, InterviewTurn.Role.ASSISTANT,
+                f"From what you wrote, this sounds like: {ct.label} ({AREAS[ct.area].name if ct.area in AREAS else ct.area}). Is that right?",
+                InterviewTurn.State.PROPOSED, TOPIC_KEY, ct.id)
+
+
+def start(case):
+    """Open the interview: suggest a topic if none is chosen yet, otherwise welcome and ask the next question."""
+    if not case.case_type:
+        pending = case.interview.filter(state=InterviewTurn.State.PROPOSED, question_key=TOPIC_KEY).last()
+        return pending or suggest_topic(case)
+    if not case.interview.exists():
+        _welcome(case)
     return ask_next(case)
+
+
+def _welcome(case):
+    qs = questions_for(case.case_type)
+    topics = ", ".join(q.label.split("(")[0].strip().rstrip("?").lower() for q in qs[:6])
+    more = f" and {len(qs) - 6} more" if len(qs) > 6 else ""
+    _add(case, InterviewTurn.Role.ASSISTANT,
+         f"Hello! I'll ask you {len(qs)} short questions about the facts: {topics}{more}. "
+         "It helps to have your letter and any contract nearby. If I can already see an answer in your documents or story, "
+         "I'll just ask you to confirm it. If a question is unclear, ask me what I mean. "
+         "Nothing is saved until you confirm it. I can't give legal advice; your lawyer does that.")
 
 
 # ---------- Understanding an answer ----------
@@ -108,6 +218,16 @@ def _parse_date(text: str, today: date):
             return d if d <= today else date(today.year - 1, d.month, d.day)
         except (ValueError, KeyError):
             return None
+    # Month and year only: "March 2019", "seit März 2019", "03/2019" -> the 1st of that month
+    m = re.search(rf"\b({_MONTH_NAMES})\.?\s+(\d{{4}})\b", text, re.IGNORECASE)
+    if m:
+        try:
+            return date(int(m.group(2)), MONTHS[m.group(1).lower().rstrip(".")], 1)
+        except (ValueError, KeyError):
+            return None
+    m = re.search(r"\b(0?[1-9]|1[0-2])/(\d{4})\b", text)
+    if m:
+        return date(int(m.group(2)), int(m.group(1)), 1)
     m = re.search(r"\b(\d{1,2})\.(\d{1,2})\.?(?!\d)", text)  # "26.10." without a year
     if m:
         try:
@@ -251,8 +371,14 @@ def answer(case, text: str) -> None:
     if SKIP.match(text):
         asked.state = InterviewTurn.State.SKIPPED
         asked.save(update_fields=["state"])
-        _add(case, InterviewTurn.Role.ASSISTANT, "No problem, I've skipped that one. Your lawyer can ask later.")
+        where = EXPLAIN.get(q.key, ("", ""))[1]
+        later = f" If you find it later ({where[0].lower() + where[1:]}), you can add it under Story & questions." if where and DONT_KNOW.search(text) else ""
+        _add(case, InterviewTurn.Role.ASSISTANT, f"No problem, I've skipped that one. Your lawyer can ask later.{later}")
         ask_next(case)
+        return
+    asks_back = (HELP.search(text) and text.rstrip().endswith("?")) or re.fullmatch(r"\s*\?+\s*", text)
+    if q.kind in ("text", "longtext") and asks_back:  # free text would otherwise be taken as the answer
+        _add(case, InterviewTurn.Role.ASSISTANT, f"Good question. {explain(q)} If you don't have it, type \"skip\".")
         return
     value = understand_with_rules(q, text, timezone.localdate())
     if value is None and llm.llm_enabled():
@@ -261,9 +387,10 @@ def answer(case, text: str) -> None:
         except llm.LlmError:
             value = None
     if value is None:
-        hint = {"date": "a date, for example 26.10.2026 or 26 October", "number": "a number",
-                "choice": "one of: " + ", ".join(label for _, label in q.choices)}.get(q.kind, "a short answer")
-        _add(case, InterviewTurn.Role.ASSISTANT, f"Sorry, I didn't catch that. Could you give {hint}? Or type \"skip\".")
+        if HELP.search(text) or text.rstrip().endswith("?"):
+            _add(case, InterviewTurn.Role.ASSISTANT, f"Good question. {explain(q)} If you don't have it, type \"skip\".")
+        else:
+            _add(case, InterviewTurn.Role.ASSISTANT, f"Sorry, I didn't catch that. {explain(q)} Or type \"skip\".")
         return
     asked.state = InterviewTurn.State.PROPOSED
     asked.value_enc = case.cipher.encrypt_json(value)
@@ -279,6 +406,8 @@ def confirm(case, accept: bool, sensitive_ok: bool = False) -> str | None:
     proposed = case.interview.filter(state=InterviewTurn.State.PROPOSED).last()
     if not proposed:
         return None
+    if proposed.question_key == TOPIC_KEY:
+        return _confirm_topic(case, proposed, accept)
     q = next((x for x in questions_for(case.case_type) if x.key == proposed.question_key), None)
     if accept and q:
         value = proposed.value
@@ -300,6 +429,28 @@ def confirm(case, accept: bool, sensitive_ok: bool = False) -> str | None:
     return None
 
 
+def _confirm_topic(case, proposed, accept: bool) -> None:
+    from cases import services
+
+    if accept:
+        proposed.state = InterviewTurn.State.SAVED
+        proposed.save(update_fields=["state"])
+        services.update_story_and_type(case, case.owner, case.story, proposed.value)
+        case.refresh_from_db()
+        _add(case, InterviewTurn.Role.ASSISTANT, "Thanks. Now a few questions about the facts.")
+        _welcome(case)
+        ask_next(case)
+        return None
+    proposed.state = InterviewTurn.State.SKIPPED
+    proposed.save(update_fields=["state"])
+    tried = tuple(case.interview.filter(question_key=TOPIC_KEY).values_list("value_enc", flat=True))
+    tried_types = tuple(case.cipher.decrypt_json(v) for v in tried if v)
+    if not suggest_topic(case, skip=tried_types):
+        _add(case, InterviewTurn.Role.ASSISTANT, "OK. Please choose the topic yourself under Story & questions "
+                                                 "(\"What is this about?\"), then come back here.")
+    return None
+
+
 def transcript(case) -> list[dict]:
     return [{"role": t.role, "text": t.text, "state": t.state, "at": t.created_at} for t in case.interview.all()]
 
@@ -308,6 +459,13 @@ def proposed_turn(case):
     t = case.interview.filter(state=InterviewTurn.State.PROPOSED).last()
     if not t:
         return None
+    if t.question_key == TOPIC_KEY:
+        from types import SimpleNamespace
+
+        from legal.catalog import CASE_TYPES
+
+        ct = CASE_TYPES.get(t.value)
+        return {"turn": t, "question": SimpleNamespace(label="What is this about?"), "shown": ct.label if ct else t.value, "sensitive": False}
     q = next((x for x in questions_for(case.case_type) if x.key == t.question_key), None)
     return {"turn": t, "question": q, "shown": display(q, t.value) if q else "", "sensitive": bool(q and q.sensitive and not case.sensitive_consent_at)}
 

@@ -396,6 +396,8 @@ SPOKEN = [
     ("spk-dismissal-de", "also mein Chef hat mich gestern rausgeschmissen, einfach so, nach sechs Jahren, ich hab den Brief "
                          "noch in der Tasche", "employment.dismissal"),
     ("spk-dismissal-tr", "dün işten çıkarıldım, patron artık iş yok dedi, altı yıldır orada çalışıyordum", "employment.dismissal"),
+    ("spk-dismissal-ends", "my manager handed me a letter, it was dated the 16th of November and it says my job ends on the "
+                           "31st of January", "employment.dismissal"),
     ("spk-wages-en", "my boss hasn't paid me for two months now, he keeps saying next week, next week", "employment.wages"),
     ("spk-wages-de", "der Chef zahlt nicht, seit August kein Lohn, ich weiß nicht wie ich die Miete zahlen soll", "employment.wages"),
     ("spk-rent-en", "the landlord sent a letter, he wants more rent, like a hundred euros more every month", "tenancy.rent_increase"),
