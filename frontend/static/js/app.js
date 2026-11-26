@@ -346,18 +346,6 @@ document.addEventListener("click", function (e) {
     window.setTimeout(function () { el.textContent = text; el.removeAttribute("aria-label"); }, 1300);
   }
 
-  // Gentle tilt toward the mouse pointer. Not for touch screens.
-  function tilt(el) {
-    if (reduced) return;
-    el.addEventListener("pointermove", function (e) {
-      if (e.pointerType !== "mouse") return;
-      var r = el.getBoundingClientRect();
-      var x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
-      el.style.transform = "perspective(900px) rotateY(" + (x * 7).toFixed(2) + "deg) rotateX(" + (-y * 6).toFixed(2) + "deg)";
-    });
-    el.addEventListener("pointerleave", function () { el.style.transform = ""; });
-  }
-
   // A progress bar fills from empty to its value.
   function grow(el) {
     if (reduced) return;
@@ -366,12 +354,89 @@ document.addEventListener("click", function (e) {
     window.requestAnimationFrame(function () { window.requestAnimationFrame(function () { el.value = target; }); });
   }
 
+  // The landing page loop: five short scenes that repeat. Pauses off screen, on hover and in a hidden tab.
+  // People who prefer less motion get no autoplay; they can still click through the steps.
+  function loop(root) {
+    var scenes = root.querySelectorAll("[data-scene]");
+    var tabs = root.querySelectorAll("[data-goto]");
+    var STEP_MS = 4200, now = 0, timer = null, onScreen = false;
+    function show(n) {
+      now = (n + scenes.length) % scenes.length;
+      scenes.forEach(function (s) { s.classList.remove("is-active"); });
+      tabs.forEach(function (t) { t.classList.remove("is-active"); });
+      void root.offsetWidth; // so the new scene's animations start from the beginning
+      scenes[now].classList.add("is-active");
+      tabs.forEach(function (t, k) {
+        t.classList.toggle("is-done", k < now);
+        t.classList.toggle("is-active", k === now);
+        t.setAttribute("aria-current", k === now ? "step" : "false");
+      });
+    }
+    function stop() { window.clearTimeout(timer); timer = null; }
+    function run() {
+      stop();
+      if (reduced || !onScreen || document.hidden || root.classList.contains("is-hover")) return;
+      timer = window.setTimeout(function () { show(now + 1); run(); }, STEP_MS);
+    }
+    tabs.forEach(function (t, k) { t.addEventListener("click", function () { show(k); run(); }); });
+    root.addEventListener("mouseenter", function () { root.classList.add("is-hover"); stop(); });
+    root.addEventListener("mouseleave", function () { root.classList.remove("is-hover"); show(now); run(); });
+    document.addEventListener("visibilitychange", function () { if (document.hidden) stop(); else { show(now); run(); } });
+    if (!observe) { onScreen = true; root.classList.add("is-playing"); run(); return; }
+    new IntersectionObserver(function (entries) {
+      onScreen = entries[0].isIntersecting;
+      root.classList.toggle("is-playing", onScreen);
+      if (onScreen) show(now);
+      run();
+    }, { threshold: 0.3 }).observe(root);
+  }
+
+  // A two-way switch between two lists. Without this script both lists simply show.
+  function tabs(root) {
+    var buttons = root.querySelectorAll("[data-tab]");
+    var panels = root.querySelectorAll("[data-panel]");
+    function pick(name, focus) {
+      buttons.forEach(function (b) {
+        var on = b.getAttribute("data-tab") === name;
+        b.setAttribute("aria-selected", on ? "true" : "false");
+        b.tabIndex = on ? 0 : -1;
+        if (on && focus) b.focus();
+      });
+      panels.forEach(function (p) { p.classList.toggle("is-on", p.getAttribute("data-panel") === name); });
+    }
+    buttons.forEach(function (b, i) {
+      b.addEventListener("click", function () { pick(b.getAttribute("data-tab")); });
+      b.addEventListener("keydown", function (e) {
+        var step = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+        if (!step) return;
+        e.preventDefault();
+        pick(buttons[(i + step + buttons.length) % buttons.length].getAttribute("data-tab"), true);
+      });
+    });
+    root.classList.add("is-tabbed");
+    pick(buttons[0].getAttribute("data-tab"));
+  }
+
+  // Numbers that count up once when they scroll into view. The final number is already in the markup.
+  function count(el) {
+    var to = parseInt(el.getAttribute("data-count"), 10);
+    if (reduced || !to) return;
+    var t0 = null;
+    function step(t) {
+      if (t0 === null) t0 = t;
+      var p = Math.min((t - t0) / 1200, 1);
+      el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3)));
+      if (p < 1) window.requestAnimationFrame(step);
+    }
+    el.textContent = "0";
+    window.requestAnimationFrame(step);
+  }
+
   function init(root) {
     whenVisible(fresh(root, "[data-reveal]"), function (el, i) {
       el.style.setProperty("--d", Math.min(i, 5) * 90 + "ms");
       el.classList.add("is-in");
     }, 0.2);
-    whenVisible(fresh(root, "[data-rail]"), function (el) { el.classList.add("is-in"); }, 0.12);
     whenVisible(fresh(root, ".hl"), function (el, i) {
       window.setTimeout(function () { el.classList.add("is-in"); }, reduced ? 0 : 250 + i * 350);
     }, 0.6);
@@ -381,7 +446,9 @@ document.addEventListener("click", function (e) {
     whenVisible(fresh(root, ".envelope"), function (el) {
       window.setTimeout(function () { el.classList.add("is-open"); }, reduced ? 0 : 600);
     }, 0.6);
-    fresh(root, "[data-tilt]").forEach(tilt);
+    whenVisible(fresh(root, "[data-count]"), function (el) { count(el); }, 0.6);
+    fresh(root, "[data-loop]").forEach(loop);
+    fresh(root, "[data-tabs]").forEach(tabs);
     fresh(root, "progress[data-grow]").forEach(grow);
   }
 

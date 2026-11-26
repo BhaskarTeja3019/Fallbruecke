@@ -254,17 +254,21 @@ People and existing users can connect LinkedIn under **Sign-in security**.
 - Reminders run by themselves while the app is used. On a server, run `python manage.py send_followups` every 15 minutes and set `FOLLOWUPS_AUTORUN=false`.
 - Without email settings, emails are printed in the terminal. Set `EMAIL_HOST` and friends in `.env` to send real mail (see `.env.example`).
 
-## Gestures (small animations)
+## Landing page and gestures (small animations)
 
-The landing page, the dashboard and the deadline cards use a few quiet movements that follow what people already do with a letter:
-the example letter slides in and its tick draws itself, key phrases get a highlighter as they scroll into view, the "How it works"
-steps fill in one by one along a line, the "days left" number rolls down like a counter, urgent deadlines nudge their icon once,
-progress bars fill from empty, an envelope opens in the empty dashboard, and waiting dots show while a letter is read.
+The landing page is deliberately short: one promise, a looping five-step picture of how Fallbrücke works (upload, read, check,
+deadline, lawyer), three plain promises, five questions and one button. The loop plays by itself, pauses when it is off screen, hovered
+or in a hidden tab, and each step label can be clicked. Headings use Inter in bold (700/800); body text uses Inter regular.
+
+Elsewhere a few quiet movements follow what people already do with a letter: key phrases get a highlighter as they scroll into view,
+the "days left" number rolls down like a counter, urgent deadlines nudge their icon once, progress bars fill from empty, an envelope opens
+in the empty dashboard, and waiting dots show while a letter is read.
 
 - Styles: end of `frontend/assets/tailwind.css` (rebuild the CSS after changing). Script: end of `frontend/static/js/app.js`.
-- Hooks you can put on any element: `data-reveal`, `data-rail`, `data-tilt`, `data-countdown`, `data-grow`, class `hl`, class `nudge` / `turn` on a button icon.
-- No inline styles or scripts (strict CSP). Every page works without JavaScript, hidden start states have a 3 second fallback,
-  and people whose device asks for reduced motion see the final state straight away.
+- Hooks you can put on any element: `data-loop` (with `data-scene` and `data-goto` inside), `data-reveal`, `data-countdown`, `data-grow`,
+  class `hl`, class `nudge` / `turn` on a button icon.
+- No inline styles or scripts (strict CSP). Every page works without JavaScript (the first scene of the loop shows), hidden start states
+  have a 3 second fallback, and people whose device asks for reduced motion get no autoplay and the final state straight away.
 
 ## The intake assistant (chat interview)
 

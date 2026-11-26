@@ -1,3 +1,4 @@
+from html import unescape
 import sqlite3
 import tempfile
 import zipfile
@@ -35,24 +36,82 @@ class LayoutAndBackupTests(SimpleTestCase):
 
 
 class LandingGestureTests(SimpleTestCase):
-    """Landing-page animations: markup hooks, the script and the styles are all there, and nothing is inline (strict CSP)."""
+    """Landing page: short, with a looping "how it works" instead of an example case. Nothing inline (strict CSP)."""
 
-    def test_landing_has_the_gesture_hooks(self):
-        html = self.client.get("/", HTTP_HOST="localhost").content.decode()
-        for hook in ('class="hl"', "data-tilt", "data-rail", "data-reveal", "data-countdown", "draw-check", "hero-in", "nudge"):
+    def html(self):
+        return self.client.get("/", HTTP_HOST="localhost").content.decode()
+
+    def test_landing_is_short_and_has_the_loop(self):
+        html = self.html()
+        for hook in ('class="hl"', "data-loop", "data-reveal", "nudge", "Start your case", "I'm a lawyer"):
             self.assertIn(hook, html)
+        self.assertEqual(html.count("data-scene"), 5)  # upload, read, check, deadline, lawyer
+        self.assertEqual(html.count("data-goto"), 5)  # one clickable step label per scene
+        self.assertNotIn("Example case", html)  # the old example card is gone
+        self.assertLess(len(html), 60000)
+
+    def test_landing_keeps_the_three_sections_in_short_form(self):
+        html = unescape(self.html())
+        self.assertIn("I don't know which lawyer to pick.", html)  # people, first person
+        self.assertIn("First calls take unpaid hours.", html)  # law firms
+        self.assertIn("And the courts:", html)
+        self.assertIn('id="areas"', html)
+        for name in ("Employment", "Tenancy", "Family"):
+            self.assertIn(name, html)
+        self.assertNotIn("Areas of law</h2>", html)
+
+    def test_switch_shows_both_lists_without_javascript(self):
+        html = self.html()
+        self.assertIn("data-tabs", html)
+        self.assertIn('data-panel="people"', html)
+        self.assertIn('data-panel="firms"', html)
+        self.assertIn("one flat monthly fee, never a fee per client", html.lower())
+        css = (settings.BASE_DIR / "frontend" / "assets" / "tailwind.css").read_text()
+        self.assertIn("[data-tabs]:not(.is-tabbed) .switch { display: none; }", css)  # no script, no switch, both lists show
+        js = (settings.BASE_DIR / "frontend" / "static" / "js" / "app.js").read_text()
+        self.assertIn("function tabs(", js)
+
+    def test_key_phrases_are_highlighted_and_escaped(self):
+        from core.templatetags.ui import emph
+        self.assertEqual(str(emph("Say *this* <b>now</b>")), 'Say <strong class="hl font-semibold text-foreground">this</strong> &lt;b&gt;now&lt;/b&gt;')
+        html = self.html()
+        self.assertIn('class="hl font-semibold text-foreground">You choose.', html)
+        self.assertIn('data-count="66"', html)  # the number counts up, and is already correct without script
+        self.assertGreaterEqual(html.count("cta-pulse"), 3)  # the buttons that matter breathe softly
+
+    def test_privacy_and_data_flow_sit_behind_a_button(self):
+        html = self.html()
+        self.assertIn('<details class="privacy', html)
+        self.assertNotIn("<details class=\"privacy mt-8\" open", html)  # closed until asked
+        self.assertIn("How your data and the law are handled", html)
+        self.assertIn("The lawyer you choose", html)
+        self.assertEqual(html.count('class="grid gap-1 py-4 md:grid-cols-[1fr_2fr] md:gap-10"'), 7)  # the seven stages
+
+    def test_landing_has_no_inline_styles_or_scripts(self):
+        html = self.html()
         self.assertNotIn("style=", html)
         self.assertNotIn("<script>", html)
+
+    def test_first_scene_shows_without_javascript(self):
+        html = self.html()
+        self.assertIn('class="scene is-active" data-scene', html)  # only the first one is active in the markup
+        self.assertEqual(html.count("is-active"), 2)  # the first scene and the first step label
 
     def test_script_respects_reduced_motion_and_marks_js(self):
         js = (settings.BASE_DIR / "frontend" / "static" / "js" / "app.js").read_text()
         self.assertIn("prefers-reduced-motion: reduce", js)
+        self.assertIn("function loop(", js)
         self.assertIn("function roll(", js)
         theme = (settings.BASE_DIR / "frontend" / "static" / "js" / "theme.js").read_text()
         self.assertIn('classList.add("js")', theme)
 
-    def test_compiled_css_has_the_gesture_styles(self):
+    def test_compiled_css_has_the_gesture_and_loop_styles(self):
         css = (settings.BASE_DIR / "frontend" / "static" / "css" / "app.css").read_text()
-        for name in (".envelope", ".reading-dots", ".odo-col", "data-rail", ".draw-check", ".hl"):
+        for name in (".envelope", ".reading-dots", ".odo-col", ".loop-nav", ".scene.is-active", ".hl"):
             self.assertIn(name, css)
         self.assertIn("animation-delay:0s!important", css.replace(" ", ""))  # reduced motion also drops delays
+
+    def test_bold_font_is_shipped(self):
+        fonts = settings.BASE_DIR / "frontend" / "static" / "fonts"
+        for weight in (400, 500, 600, 700, 800):
+            self.assertTrue((fonts / f"inter-latin-{weight}-normal.woff2").exists(), weight)
