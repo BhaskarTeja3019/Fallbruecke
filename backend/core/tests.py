@@ -32,3 +32,27 @@ class LayoutAndBackupTests(SimpleTestCase):
         self.assertIn("db.sqlite3", names)
         self.assertIn("evidence/case1/file.bin", names)
         self.assertFalse(any("key" in n for n in names))
+
+
+class LandingGestureTests(SimpleTestCase):
+    """Landing-page animations: markup hooks, the script and the styles are all there, and nothing is inline (strict CSP)."""
+
+    def test_landing_has_the_gesture_hooks(self):
+        html = self.client.get("/", HTTP_HOST="localhost").content.decode()
+        for hook in ('class="hl"', "data-tilt", "data-rail", "data-reveal", "data-countdown", "draw-check", "hero-in", "nudge"):
+            self.assertIn(hook, html)
+        self.assertNotIn("style=", html)
+        self.assertNotIn("<script>", html)
+
+    def test_script_respects_reduced_motion_and_marks_js(self):
+        js = (settings.BASE_DIR / "frontend" / "static" / "js" / "app.js").read_text()
+        self.assertIn("prefers-reduced-motion: reduce", js)
+        self.assertIn("function roll(", js)
+        theme = (settings.BASE_DIR / "frontend" / "static" / "js" / "theme.js").read_text()
+        self.assertIn('classList.add("js")', theme)
+
+    def test_compiled_css_has_the_gesture_styles(self):
+        css = (settings.BASE_DIR / "frontend" / "static" / "css" / "app.css").read_text()
+        for name in (".envelope", ".reading-dots", ".odo-col", "data-rail", ".draw-check", ".hl"):
+            self.assertIn(name, css)
+        self.assertIn("animation-delay:0s!important", css.replace(" ", ""))  # reduced motion also drops delays

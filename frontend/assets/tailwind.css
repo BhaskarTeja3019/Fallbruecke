@@ -137,7 +137,7 @@
   ::selection { background: color-mix(in oklch, var(--highlight) 35%, transparent); }
   @media (prefers-reduced-motion: reduce) {
     html { scroll-behavior: auto; }
-    *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+    *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; }
   }
 }
 
@@ -232,3 +232,78 @@ details > summary::-webkit-details-marker { display: none; }
 details .rotate-open { transition: transform 200ms var(--ease-smooth); }
 details[open] .rotate-open { transform: rotate(90deg); }
 details[open] > :not(summary) { animation: enter 260ms var(--ease-smooth) both; }
+
+/* ---------- Gestures: small human movements (letter, highlighter, counter, envelope).
+   Pages work without them. The "js" class is set in theme.js; each hidden start state has a
+   timed fallback, so nothing stays invisible if the script never runs. ---------- */
+@keyframes hero-in { from { opacity: 0; transform: translateX(48px) rotate(2.5deg); } to { opacity: 1; transform: none; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes wiggle { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-14deg); } 40% { transform: rotate(12deg); } 60% { transform: rotate(-8deg); } 80% { transform: rotate(5deg); } }
+@keyframes reveal-fallback { to { opacity: 1; transform: none; } }
+@keyframes hl-fallback { to { background-size: 100% var(--hl-h, 55%); } }
+@keyframes dot-bounce { 0%, 60%, 100% { transform: translateY(0); opacity: 0.45; } 30% { transform: translateY(-5px); opacity: 1; } }
+
+/* The example letter card slides in, then its facts appear one by one and the tick draws itself. */
+.hero-in { animation: hero-in 900ms var(--ease-smooth) backwards; }
+.seq > * { animation: enter 500ms var(--ease-smooth) both; animation-delay: 700ms; }
+.seq > *:nth-child(2) { animation-delay: 900ms; }
+.seq > *:nth-child(3) { animation-delay: 1100ms; }
+.seq > *:nth-child(n+4) { animation-delay: 1300ms; }
+.draw-check path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw 450ms var(--ease-smooth) 1000ms forwards; }
+.wiggle { animation: wiggle 900ms ease-in-out 800ms 1; transform-origin: 50% 20%; }
+
+/* Soft tilt toward the pointer (set by script, mouse only). */
+[data-tilt] { transition: transform 250ms ease-out, box-shadow 250ms ease-out; will-change: transform; }
+
+/* Highlighter: a key phrase is marked as it scrolls into view. */
+.hl { background-image: linear-gradient(color-mix(in oklch, var(--highlight) 45%, transparent), color-mix(in oklch, var(--highlight) 45%, transparent));
+  background-repeat: no-repeat; background-position: 0 88%; background-size: 100% var(--hl-h, 55%); transition: background-size 700ms var(--ease-smooth);
+  padding: 0 0.12em; margin: 0 -0.12em; border-radius: 2px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.js .hl:not(.is-in) { background-size: 0 var(--hl-h, 55%); animation: hl-fallback 0s 3s forwards; }
+/* On the dark navy bands the phrase gets a solid orange underline instead of a faint wash. */
+.bg-sidebar .hl { --hl-h: 14%; background-position: 0 100%; background-image: linear-gradient(var(--highlight), var(--highlight)); }
+
+/* Things that rise into place as they scroll into view. */
+[data-reveal] { transition: opacity 600ms var(--ease-smooth), transform 600ms var(--ease-smooth); transition-delay: var(--d, 0ms); }
+.js [data-reveal]:not(.is-in) { opacity: 0; transform: translateY(14px); animation: reveal-fallback 0s 3s forwards; }
+.dot-fill { transition: background-color 400ms ease 250ms; }
+[data-reveal].is-in .dot-fill { background-color: var(--highlight); }
+[data-rail] { position: relative; }
+[data-rail]::after { content: ""; position: absolute; left: -2px; top: 0; bottom: 0; width: 2px; background: var(--highlight); transform-origin: top; transition: transform 1800ms ease-in-out; }
+.js [data-rail]:not(.is-in)::after { transform: scaleY(0); }
+
+/* Buttons: the arrow leans forward, the plus turns. */
+.nudge, .turn { transition: transform 220ms cubic-bezier(0.3, 1.5, 0.5, 1); }
+.btn:hover .nudge { transform: translateX(4px); }
+.btn:hover .turn { transform: rotate(90deg); }
+
+/* Days-left counter rolls down like a real counter. */
+.odo { display: inline-block; height: 1lh; overflow: hidden; vertical-align: bottom; font-variant-numeric: tabular-nums; }
+.odo-col { display: block; transition: transform 900ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.odo-col > span { display: block; height: 1lh; text-align: right; }
+
+/* Answers unfold smoothly where the browser supports animating to auto height. */
+@supports (interpolate-size: allow-keywords) {
+  :root { interpolate-size: allow-keywords; }
+  details::details-content { block-size: 0; overflow: clip; transition: block-size 300ms var(--ease-smooth), content-visibility 300ms allow-discrete; }
+  details[open]::details-content { block-size: auto; }
+}
+
+/* Waiting dots instead of a spinner while a letter is read. */
+.reading-dots { display: inline-flex; gap: 4px; align-items: center; }
+.reading-dots i { width: 6px; height: 6px; border-radius: 9999px; background: currentColor; animation: dot-bounce 1s infinite ease-in-out; }
+.reading-dots i:nth-child(2) { animation-delay: 150ms; }
+.reading-dots i:nth-child(3) { animation-delay: 300ms; }
+
+/* Envelope for empty states: opens when it scrolls into view, or on hover. */
+.envelope { position: relative; width: 11.5rem; height: 7.5rem; margin-top: 3.2rem; perspective: 700px; }
+.envelope > * { position: absolute; }
+.envelope-back { inset: 0; z-index: 1; border-radius: 8px; background: color-mix(in oklch, var(--highlight) 30%, var(--card)); }
+.envelope-letter { left: 0.9rem; right: 0.9rem; top: 0.6rem; height: 6.5rem; z-index: 2; border-radius: 4px; background: var(--card); border: 1px solid var(--border);
+  padding: 0.7rem; display: flex; flex-direction: column; gap: 0.4rem; transition: transform 600ms cubic-bezier(0.3, 0.9, 0.3, 1) 200ms; }
+.envelope-letter i { display: block; height: 5px; border-radius: 3px; background: var(--muted); }
+.envelope-front { inset: 0; z-index: 3; border-radius: 8px; background: color-mix(in oklch, var(--highlight) 16%, var(--card)); clip-path: polygon(0 0, 50% 62%, 100% 0, 100% 100%, 0 100%); }
+.envelope-flap { left: 0; right: 0; top: 0; height: 62%; z-index: 4; background: color-mix(in oklch, var(--highlight) 38%, var(--card)); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transform-origin: top; transition: transform 500ms cubic-bezier(0.4, 0, 0.2, 1), z-index 0s 250ms; }
+.envelope.is-open .envelope-flap, .envelope:hover .envelope-flap { transform: rotateX(180deg); z-index: 1; }
+.envelope.is-open .envelope-letter, .envelope:hover .envelope-letter { transform: translateY(-3.6rem); }

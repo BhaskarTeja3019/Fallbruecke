@@ -5,14 +5,14 @@
 </div>{% endif %}
 <div class="grid gap-3 sm:grid-cols-2">
   {% for d in deadlines %}
-  <div class="flex flex-col gap-1.5 rounded-xl border p-4 {{ d.urgency|urgency_box }}">
+  <div class="flex flex-col gap-1.5 rounded-xl border p-4 {{ d.urgency|urgency_box }}" data-reveal>
     <div class="flex flex-col items-start gap-1">
       <span class="text-sm font-medium">{{ d.label }}</span>
       <span class="chip bg-card/70 border">{{ d.legal_basis }}</span>
     </div>
     <div class="flex flex-wrap items-baseline justify-between gap-x-3">
       <span class="font-display text-xl font-bold">{{ d.date|nice_date }}</span>
-      {% if d.kind == 'legal' %}<span class="text-sm font-semibold {{ d.urgency|urgency_text }}">{{ d.days_left|days_left }}</span>
+      {% if d.kind == 'legal' %}<span class="text-sm font-semibold {{ d.urgency|urgency_text }}" data-countdown>{{ d.days_left|days_left }}</span>
       {% elif d.kind == 'earliest' %}<span class="text-muted-foreground text-xs">earliest date</span>
       {% else %}<span class="text-muted-foreground text-xs">guidance</span>{% endif %}
     </div>

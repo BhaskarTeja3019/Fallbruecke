@@ -23,6 +23,7 @@ Read this first, then open only the files you need. Do not scan the whole reposi
 - `core/` landing page, CSP middleware, `templatetags/ui.py` (`{% icon %}`, `{% badge %}`), management commands
 - `audit/` hash-chained audit log
 - `notifications/` in-app notifications + emails (`services.notify`); `cases/followups.py` reminders, expiry, taken, proposals
+- Gestures (small animations): CSS at the end of `frontend/assets/tailwind.css`, script at the end of `frontend/static/js/app.js`; markup hooks `data-reveal`, `data-rail`, `data-tilt`, `data-countdown`, `data-grow`, `.hl`, `.envelope`. All switch off for reduced motion.
 - Voice: `intelligence/speech.py` (Whisper, optional), `cases/voice_views.py`, `partials/voice.html` + `{% voice_input %}`, `{% speak_button %}`
 
 A page = `backend/<app>/urls.py` → `views.py` → `frontend/templates/<app>/<page>.html`.

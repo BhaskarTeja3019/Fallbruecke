@@ -430,3 +430,31 @@ class VoiceInputTests(Base):
         self.assertNotContains(self.client_for(lawyer.user).get("/lawyer/", **H), "data-voice")
         with override_settings(BROWSER_SPEECH_ALLOWED=False, SPEECH_ENABLED=False):
             self.assertNotContains(c.get("/app/cases/new/", **H), "data-voice")
+
+
+class DashboardGestureTests(Base):
+    """The dashboard's small animations are plain markup hooks: they must not need inline styles or scripts."""
+
+    def with_deadline(self, days_ago):
+        from datetime import date, timedelta
+
+        services.save_answers(self.case, self.owner, {"received_date": (date.today() - timedelta(days=days_ago)).isoformat()})
+
+    def test_dashboard_with_a_case_has_the_hooks(self):
+        self.with_deadline(19)  # about two days left: urgent
+        html = self.client_for(self.owner).get("/app/", **H).content.decode()
+        self.assertIn("data-grow", html)  # progress bar fills from empty
+        self.assertIn("data-countdown", html)  # days-left counter
+        self.assertIn("wiggle", html)  # urgent deadline icon nudges once
+        self.assertNotIn("style=", html)  # strict CSP: no inline styles
+
+    def test_empty_dashboard_shows_the_envelope(self):
+        html = self.client_for(self.other).get("/app/", **H).content.decode()
+        self.assertIn("No cases yet", html)
+        self.assertIn('class="envelope" aria-hidden="true"', html)  # decorative only, hidden from screen readers
+
+    def test_deadline_cards_have_the_counter_and_reveal_hooks(self):
+        self.with_deadline(5)
+        html = self.client_for(self.owner).get(f"/app/cases/{self.case.pk}/", **H).content.decode()
+        self.assertIn("data-reveal", html)
+        self.assertIn("data-countdown", html)
