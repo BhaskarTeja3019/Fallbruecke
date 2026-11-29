@@ -48,6 +48,12 @@ class LandingGestureTests(SimpleTestCase):
         self.assertGreaterEqual(html.count("Sign in"), 2)  # header button and hero link
         self.assertIn("btn-gavel", html)  # the animated gavel button
 
+    def test_landing_shows_the_case_preview_and_the_lawyer_with_invented_data(self):
+        html = self.html()
+        for text in ("21", "days left", "Dr. Miriam Kessler", "Verified", "Not legal advice"):
+            self.assertIn(text, html)
+        self.assertIn("data-grow", html)
+
     def test_landing_is_short_and_has_the_loop(self):
         html = self.html()
         for hook in ('class="hl"', "data-loop", "data-reveal", "nudge", "Start your case", "I'm a lawyer"):

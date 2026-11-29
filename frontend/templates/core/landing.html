@@ -118,6 +118,41 @@
   </div>
 </section>
 
+<section id="preview" class="scroll-mt-20">
+  <div class="mx-auto max-w-6xl px-4 py-16">
+    <h2 class="font-display max-w-2xl text-4xl leading-[1.1] font-extrabold">What you get in minutes, and who sees it <span class="hl">first</span>.</h2>
+    <p class="text-muted-foreground mt-3 max-w-xl text-lg">Example with invented details. Your own case looks like this once your letter is read.</p>
+    <div class="mt-10 grid gap-6 md:grid-cols-2">
+      <div class="card flex flex-col gap-4 p-6" data-reveal>
+        <p class="text-muted-foreground text-sm font-semibold">Your case</p>
+        <ul class="flex flex-col gap-2 text-base">
+          <li class="flex items-center gap-2"><span class="chip bg-success-soft text-success">{% icon 'check' 'size-3.5' %}</span> Letter read: dismissal dated 12 November</li>
+          <li class="flex items-center gap-2"><span class="chip bg-success-soft text-success">{% icon 'check' 'size-3.5' %}</span> Employer, contract and start date found</li>
+          <li class="flex items-center gap-2"><span class="chip bg-muted">{% icon 'clock' 'size-3.5' %}</span> Your deadline to act, worked out from the rules</li>
+        </ul>
+        <div>
+          <p class="text-3xl font-extrabold"><span class="tabular-nums" data-count="21">21</span> days left</p>
+          <progress class="meter mt-2" data-grow max="21" value="13">13 of 21 days used</progress>
+        </div>
+        <p class="text-muted-foreground text-sm">Deadlines come from legal rules, never from AI. Not legal advice.</p>
+      </div>
+      <div class="card flex flex-col gap-4 p-6" data-reveal>
+        <p class="text-muted-foreground text-sm font-semibold">Your lawyer</p>
+        <div class="flex items-center gap-4">
+          <span class="bg-primary text-primary-foreground flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-bold" aria-hidden="true">MK</span>
+          <div>
+            <p class="text-lg font-bold">Dr. Miriam Kessler</p>
+            <p class="text-muted-foreground text-sm">Employment law, Berlin Mitte</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2"><span class="chip bg-success-soft text-success px-3 py-1.5 text-sm">{% icon 'badge-check' 'size-3.5' %} Verified</span><span class="chip bg-muted px-3 py-1.5 text-sm">{% icon 'lock' 'size-3.5' %} Case sent encrypted</span></div>
+        <p class="text-base">Opens a prepared case: facts, documents and deadline in one place. Flat monthly fee for the lawyer, never per client.</p>
+        <a class="btn btn-primary self-start" href="{% url 'accounts:register' %}">Start your case {% icon 'arrow-right' 'size-4 nudge' %}</a>
+      </div>
+    </div>
+  </div>
+</section>
+
 <section id="solve" class="scroll-mt-20" data-tabs>
   <div class="mx-auto grid max-w-6xl gap-10 px-4 py-20 md:grid-cols-[1fr_1.7fr] md:gap-16">
     <div class="flex flex-col gap-6 md:sticky md:top-28 md:self-start">
