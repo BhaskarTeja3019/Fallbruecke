@@ -15,7 +15,7 @@
       {% if user.is_authenticated %}
         <a class="btn btn-highlight" href="{{ user.home_url }}">Open dashboard {% icon 'arrow-right' 'size-4 nudge' %}</a>
       {% else %}
-        <a class="btn btn-ghost hover:bg-sidebar-accent" href="{% url 'accounts:sign_in' %}">Sign in</a>
+        <a class="btn btn-gavel hover:bg-sidebar-accent" href="{% url 'accounts:sign_in' %}">{% icon 'gavel' 'size-4 gavel' %} Sign in</a>
         <a class="btn btn-highlight" href="{% url 'accounts:register' %}">Get started</a>
       {% endif %}
     </div>

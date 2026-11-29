@@ -46,6 +46,7 @@ class LandingGestureTests(SimpleTestCase):
         self.assertIn("/sign-in/", html)
         self.assertIn("Get started", html)
         self.assertGreaterEqual(html.count("Sign in"), 2)  # header button and hero link
+        self.assertIn("btn-gavel", html)  # the animated gavel button
 
     def test_landing_is_short_and_has_the_loop(self):
         html = self.html()

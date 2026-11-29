@@ -359,3 +359,14 @@ details[open] > :not(summary) { animation: enter 260ms var(--ease-smooth) both; 
 .privacy:not([open]) > summary .rotate-open { animation: bob 1.6s ease-in-out infinite; }
 @keyframes bob { 50% { transform: translateX(4px); } }
 .hl { font-weight: inherit; }
+
+/* Sign in: a gavel that gives a small tap now and then, and a firm strike with a ripple on hover. Court-room, not decoration. */
+.btn-gavel { position: relative; border: 1px solid color-mix(in oklch, currentColor 45%, transparent); }
+.btn-gavel:hover { border-color: var(--highlight); }
+.btn-gavel .gavel { transform-origin: 80% 85%; }
+@keyframes strike { 0%, 60%, 100% { transform: rotate(0); } 25% { transform: rotate(-32deg); } 40% { transform: rotate(8deg); } 50% { transform: rotate(-3deg); } }
+@keyframes ripple { 0% { opacity: 0.7; transform: scale(1); } 100% { opacity: 0; transform: scale(1.35, 1.9); } }
+.js .btn-gavel .gavel { animation: strike 1.1s ease-in-out 2.5s 1 both, strike 1.1s ease-in-out 9s infinite; }
+.js .btn-gavel:hover .gavel, .js .btn-gavel:focus-visible .gavel { animation: strike 0.6s ease-out 1 both; }
+.btn-gavel::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--highlight); opacity: 0; pointer-events: none; }
+.js .btn-gavel:hover::after, .js .btn-gavel:focus-visible::after { animation: ripple 0.7s ease-out 0.3s 1; }
