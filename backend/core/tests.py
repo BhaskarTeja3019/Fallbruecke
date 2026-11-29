@@ -7,7 +7,8 @@ from pathlib import Path
 
 from django.conf import settings
 from django.core.management import call_command
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
+from django.urls import reverse
 
 
 class LayoutAndBackupTests(SimpleTestCase):
@@ -115,3 +116,24 @@ class LandingGestureTests(SimpleTestCase):
         fonts = settings.BASE_DIR / "frontend" / "static" / "fonts"
         for weight in (400, 500, 600, 700, 800):
             self.assertTrue((fonts / f"inter-latin-{weight}-normal.woff2").exists(), weight)
+
+
+@override_settings(DEMO_MODE=True)
+class DemoFirstCaseTests(TestCase):
+    """The main demo moment: a lawyer opens a case that is already prepared."""
+
+    def test_kessler_opens_prepared_case_with_brief(self):
+        from accounts.models import User
+        from cases.models import Mandate
+
+        call_command("seed_demo", stdout=StringIO())
+        kessler = User.objects.get(email="kessler.demo@example.com")
+        mandate = Mandate.objects.get(lawyer__user=kessler, case__owner__email="mara.demo@example.com")
+        self.assertEqual(mandate.status, Mandate.Status.REQUESTED)
+        self.assertFalse(mandate.in_preview)
+        self.client.force_login(kessler)
+        page = unescape(self.client.get(reverse("lawyers:case", args=[mandate.case_id])).content.decode())
+        self.assertIn("Assistant brief", page)
+        self.assertIn("Open questions", page)
+        self.assertIn("Draft first message to the client", page)
+        self.assertIn("Decide on this request", page)

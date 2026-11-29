@@ -12,6 +12,7 @@ from django.conf import settings
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management.base import BaseCommand, CommandError
 from django.db import connection, transaction
+from django.test.utils import override_settings
 from django.utils import timezone
 
 from accounts.models import User
@@ -130,6 +131,7 @@ class Command(BaseCommand):
             lena = User.objects.create_user("lena.demo@example.com", PASSWORD, full_name="Lena Fischer", role="client", is_demo=True)
             jonas = User.objects.create_user("jonas.demo@example.com", PASSWORD, full_name="Jonas Weber", role="client", is_demo=True)
             aylin = User.objects.create_user("aylin.demo@example.com", PASSWORD, full_name="Aylin Kaya", role="client", is_demo=True)
+            mara = User.objects.create_user("mara.demo@example.com", PASSWORD, full_name="Mara Schulz", role="client", is_demo=True)
 
         # Case 1 — Lena: dismissal, organised but not yet confirmed (shows the cross-check)
         received = today - timedelta(days=10)
@@ -186,8 +188,29 @@ class Command(BaseCommand):
         services.send_message(c3, profiles["yilmaz"].user, "Thank you, Ms Kaya. I have read your file. Please send me your last three payslips and, if you have it, your husband's salary information. We should send him a written request for support this week.")
         services.send_message(c3, aylin, "Thank you! I will upload the payslips tonight.")
 
+        # Case 4 — Mara: dismissal, confirmed and sent to Dr. Kessler (Pro). The lawyer's first case, brief already prepared.
+        received4 = today - timedelta(days=6)
+        letter4 = received4 - timedelta(days=1)
+        c4 = services.create_case(mara, "Dismissal during restructuring",
+                                  f"My employer Hansa Medien GmbH gave me a dismissal letter on {received4:%d %B}. They say my position in the editing team no longer exists. "
+                                  "I have worked there since September 2018 and we have a works council. Nobody else in my team was dismissed.", "en", "Berlin")
+        services.upload_evidence(c4, mara, SimpleUploadedFile("Kuendigung-Hansa.txt", dismissal_letter(letter4, today.replace(month=12, day=31)).encode()), "letter")
+        services.save_answers(c4, mara, {"other_party": "Hansa Medien GmbH", "job_title": "Editor", "start_date": "2018-09-01",
+                                         "received_date": received4.isoformat(), "delivery": "in_person", "company_size": "over_10", "works_council": "yes"})
+        services.update_story_and_type(c4, mara, c4.story, "employment.dismissal")
+        a4 = run_analysis(c4, mara)
+        services.confirm_analysis(c4, mara, a4, "employment.dismissal")
+        c4.refresh_from_db()
+        m4 = self._request(c4, mara, profiles["kessler"])
+        services.clear_conflict(m4, profiles["kessler"].user)
+        from agents import jobs
+        from agents.models import AgentJob
+
+        with override_settings(AGENT_JOBS_SYNC=True):
+            jobs.start(c4, AgentJob.Kind.LAWYER_BRIEF, profiles["kessler"].user)
+
         self.stdout.write(self.style.SUCCESS(f"Demo data created. Password for every demo account: {PASSWORD}"))
-        self.stdout.write("Demo accounts: lena / jonas / aylin (people), kessler / berger / yilmaz (lawyers), admin  — all @ .demo@example.com")
+        self.stdout.write("Demo accounts: lena / jonas / aylin / mara (people), kessler / berger / yilmaz (lawyers), admin  — all @ .demo@example.com")
 
     def _request(self, case: Case, user, lp: LawyerProfile) -> Mandate:
         matches, _, _ = match_lawyers(case, limit=20)
