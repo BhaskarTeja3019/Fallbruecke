@@ -128,15 +128,20 @@ class RenderDemoConfigTests(SimpleTestCase):
         self.assertIn("plan: free", text)
         self.assertIn("region: frankfurt", text)
         self.assertIn("seed_demo", text)  # invented data is created again on each start
-        self.assertIn("--workers 1", text)  # one worker: SQLite
+        self.assertIn("--workers 1", text)  # one worker on the small free instance
+        self.assertIn("DATABASE_SSL", text)  # external PostgreSQL needs TLS
         self.assertIn("AI_PROVIDER", text)
         self.assertIn("value: rules", text)
 
     def test_blueprint_holds_no_secrets(self):
         text = self.blueprint()
-        for key in ("SECRET_KEY", "FIELD_ENCRYPTION_KEY", "VAULT_KEY", "SITE_URL"):
+        for key in ("DATABASE_URL", "SECRET_KEY", "FIELD_ENCRYPTION_KEY", "VAULT_KEY", "SITE_URL"):
             block = text.split(f"key: {key}")[1].split("- key:")[0]
             self.assertIn("sync: false", block, key)  # entered in Render, never committed
+
+    def test_postgres_driver_is_installed(self):
+        self.assertIn("psycopg[binary]==", (settings.BASE_DIR / "requirements.txt").read_text())
+        import psycopg  # noqa: F401
 
     def test_gunicorn_is_installed_and_app_object_exists(self):
         self.assertIn("gunicorn==", (settings.BASE_DIR / "requirements.txt").read_text())

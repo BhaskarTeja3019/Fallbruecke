@@ -1,5 +1,6 @@
 # Render Blueprint: a free public DEMO of Fallbrücke with invented cases and lawyers only.
-# The free plan forgets everything when it sleeps or restarts, so the demo data is created again on each start.
+# The web service is free and stateless. The database is an external PostgreSQL (Neon free, Frankfurt), so the invented demo data survives restarts;
+# seed_demo only fills an empty database. Uploaded files are still lost on restart (no disk on the free plan).
 # Never put real people's data on this service.
 services:
   - type: web
@@ -9,7 +10,7 @@ services:
     region: frankfurt            # EU
     healthCheckPath: /
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    # migrate, create the invented demo data if the database is empty, then serve (one worker: SQLite)
+    # migrate, create the invented demo data if the database is empty, then serve (one worker: small free instance)
     startCommand: python manage.py migrate --noinput && python manage.py seed_demo && gunicorn --chdir backend config.wsgi:application --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
     envVars:
       - key: PYTHON_VERSION
@@ -26,6 +27,10 @@ services:
         value: https://*.onrender.com
       - key: SITE_URL             # your service address, e.g. https://fallbruecke-demo.onrender.com
         sync: false
+      - key: DATABASE_URL         # Neon connection string, entered in Render only
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
       - key: SECRET_KEY
         sync: false
       - key: FIELD_ENCRYPTION_KEY
