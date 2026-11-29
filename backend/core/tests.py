@@ -41,6 +41,12 @@ class LandingGestureTests(SimpleTestCase):
     def html(self):
         return self.client.get("/", HTTP_HOST="localhost").content.decode()
 
+    def test_landing_has_separate_sign_in_and_get_started_buttons(self):
+        html = self.html()
+        self.assertIn("/sign-in/", html)
+        self.assertIn("Get started", html)
+        self.assertGreaterEqual(html.count("Sign in"), 2)  # header button and hero link
+
     def test_landing_is_short_and_has_the_loop(self):
         html = self.html()
         for hook in ('class="hl"', "data-loop", "data-reveal", "nudge", "Start your case", "I'm a lawyer"):

@@ -15,7 +15,8 @@
       {% if user.is_authenticated %}
         <a class="btn btn-highlight" href="{{ user.home_url }}">Open dashboard {% icon 'arrow-right' 'size-4 nudge' %}</a>
       {% else %}
-        <a class="btn btn-highlight" href="{% url 'accounts:sign_in' %}">Sign in</a>
+        <a class="btn btn-ghost hover:bg-sidebar-accent" href="{% url 'accounts:sign_in' %}">Sign in</a>
+        <a class="btn btn-highlight" href="{% url 'accounts:register' %}">Get started</a>
       {% endif %}
     </div>
   </div>
@@ -29,6 +30,7 @@
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
         <a class="btn btn-highlight btn-lg cta-pulse" href="{% url 'accounts:register' %}">Start your case {% icon 'arrow-right' 'size-4 nudge' %}</a>
         <a class="link text-sidebar-muted hover:text-sidebar-foreground text-sm font-medium" href="{% url 'accounts:register' %}?as=lawyer">I'm a lawyer</a>
+        {% if not user.is_authenticated %}<a class="link text-sidebar-muted hover:text-sidebar-foreground text-sm font-medium" href="{% url 'accounts:sign_in' %}">Sign in</a>{% endif %}
       </div>
       <p class="text-sidebar-muted text-sm">Free for you. Not legal advice.</p>
     </div>
