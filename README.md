@@ -421,3 +421,6 @@ database/        everything about stored data
 - Legal review of the RDG boundary and the §43e BRAO terms; DPIA (GDPR Art. 35); data processing agreements (Art. 28)
 - Real lawyer verification against the BRAK register; real email notifications; malware scanning; managed key storage (KMS)
 - Hosting in the EU with `DEBUG=false`, real `SECRET_KEY`, `FIELD_ENCRYPTION_KEY` and `VAULT_KEY`, HTTPS
+
+## Free public demo (Render, invented data only)
+`render.yaml` describes a free demo service in the EU (Frankfurt). The free plan has no permanent disk, so the database and uploads are lost whenever it sleeps or restarts, and `seed_demo` creates the invented cases and lawyers again on each start. Keys (`SECRET_KEY`, `FIELD_ENCRYPTION_KEY`, `VAULT_KEY`) and `SITE_URL` are entered in Render, never committed. `DEMO_MODE=true` is allowed here only because all data is invented. Real users need a paid EU server, the legal opinion and the DPIA first.

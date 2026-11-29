@@ -115,3 +115,31 @@ class LandingGestureTests(SimpleTestCase):
         fonts = settings.BASE_DIR / "frontend" / "static" / "fonts"
         for weight in (400, 500, 600, 700, 800):
             self.assertTrue((fonts / f"inter-latin-{weight}-normal.woff2").exists(), weight)
+
+
+class RenderDemoConfigTests(SimpleTestCase):
+    """The free demo blueprint must stay a demo: EU region, no real secrets in the file, invented data only."""
+
+    def blueprint(self):
+        return (settings.BASE_DIR / "render.yaml").read_text()
+
+    def test_blueprint_is_free_eu_and_demo(self):
+        text = self.blueprint()
+        self.assertIn("plan: free", text)
+        self.assertIn("region: frankfurt", text)
+        self.assertIn("seed_demo", text)  # invented data is created again on each start
+        self.assertIn("--workers 1", text)  # one worker: SQLite
+        self.assertIn("AI_PROVIDER", text)
+        self.assertIn("value: rules", text)
+
+    def test_blueprint_holds_no_secrets(self):
+        text = self.blueprint()
+        for key in ("SECRET_KEY", "FIELD_ENCRYPTION_KEY", "VAULT_KEY", "SITE_URL"):
+            block = text.split(f"key: {key}")[1].split("- key:")[0]
+            self.assertIn("sync: false", block, key)  # entered in Render, never committed
+
+    def test_gunicorn_is_installed_and_app_object_exists(self):
+        self.assertIn("gunicorn==", (settings.BASE_DIR / "requirements.txt").read_text())
+        from config import wsgi
+
+        self.assertTrue(callable(wsgi.application))
