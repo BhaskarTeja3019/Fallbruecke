@@ -202,14 +202,17 @@
 <section id="faq" class="bg-muted/60 scroll-mt-20 border-y">
   <div class="mx-auto grid max-w-6xl gap-10 px-4 py-16 md:grid-cols-[1fr_1.6fr]">
     <h2 class="font-display text-4xl leading-tight font-extrabold md:pt-3">Questions people ask first</h2>
-    <div class="card divide-y px-5">
-      {% for q, a in faq|slice:":5" %}
-      <details class="group py-4">
-        <summary class="flex items-center justify-between gap-4 text-lg font-semibold">{{ q }} <span class="rotate-open transition-transform">{% icon 'chevron-right' %}</span></summary>
-        <p class="text-muted-foreground mt-3 leading-relaxed">{{ a }}</p>
-      </details>
-      {% endfor %}
-    </div>
+    <details class="card group self-start">
+      <summary class="flex cursor-pointer items-center justify-between gap-4 px-5 py-4 text-lg font-bold">All questions <span class="text-muted-foreground flex items-center gap-2 text-sm font-medium">{{ faq|slice:":5"|length }} answers <span class="rotate-open transition-transform">{% icon 'chevron-right' %}</span></span></summary>
+      <div class="divide-y border-t px-5">
+        {% for q, a in faq|slice:":5" %}
+        <details class="group py-4">
+          <summary class="flex items-center justify-between gap-4 text-lg font-semibold">{{ q }} <span class="rotate-open transition-transform">{% icon 'chevron-right' %}</span></summary>
+          <p class="text-muted-foreground mt-3 leading-relaxed">{{ a }}</p>
+        </details>
+        {% endfor %}
+      </div>
+    </details>
   </div>
 </section>
 
