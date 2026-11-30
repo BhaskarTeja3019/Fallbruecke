@@ -11,6 +11,33 @@ legal deadlines and shows **verified lawyers** who fit. Lawyers receive a ready,
 Built with **Django 5.2 + HTMX + Tailwind** (compiled, no Node.js needed). All code is Python.
 All demo data is **invented**. Do not enter real personal data until the legal review and DPIA are done.
 
+## Quick start (5 minutes, no accounts or keys needed)
+
+Needs **Python 3.11+**. From the project folder:
+
+```
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000 and use the demo buttons on the sign-in page (all demo data is invented).
+The password for every demo account is `advocate-demo-2026`.
+
+**What to try (the main demo):** sign in as **Dr. Miriam Kessler** (employment lawyer) and open the case from
+**Mara Schulz**. It arrives already prepared: facts with their source sentences, deadlines, open questions and a
+draft first message. Or sign in as **Lena Fischer** (client) and upload `database/seed/samples/sample-dismissal-letter.pdf`.
+
+**Run the tests:** `python manage.py test` (171 tests). **AI accuracy test set:** `python manage.py ai_accuracy`.
+
+**What it does:** a person describes a legal problem and uploads a letter. The platform reads it, sorts it into
+one of 66 case types, asks the right questions, works out deadlines from legal rules (never from AI) and shows
+verified lawyers. The lawyer receives a ready, organised case file. It never gives legal advice. No AI key is needed:
+the default mode uses rules; an optional local model can be added (see below).
+
 ---
 
 ## Run it on Windows (step by step)
@@ -254,6 +281,22 @@ People and existing users can connect LinkedIn under **Sign-in security**.
 - Reminders run by themselves while the app is used. On a server, run `python manage.py send_followups` every 15 minutes and set `FOLLOWUPS_AUTORUN=false`.
 - Without email settings, emails are printed in the terminal. Set `EMAIL_HOST` and friends in `.env` to send real mail (see `.env.example`).
 
+## Landing page and gestures (small animations)
+
+The landing page is deliberately short: one promise, a looping five-step picture of how Fallbrücke works (upload, read, check,
+deadline, lawyer), three plain promises, five questions and one button. The loop plays by itself, pauses when it is off screen, hovered
+or in a hidden tab, and each step label can be clicked. Headings use Inter in bold (700/800); body text uses Inter regular.
+
+Elsewhere a few quiet movements follow what people already do with a letter: key phrases get a highlighter as they scroll into view,
+the "days left" number rolls down like a counter, urgent deadlines nudge their icon once, progress bars fill from empty, an envelope opens
+in the empty dashboard, and waiting dots show while a letter is read.
+
+- Styles: end of `frontend/assets/tailwind.css` (rebuild the CSS after changing). Script: end of `frontend/static/js/app.js`.
+- Hooks you can put on any element: `data-loop` (with `data-scene` and `data-goto` inside), `data-reveal`, `data-countdown`, `data-grow`,
+  class `hl`, class `nudge` / `turn` on a button icon.
+- No inline styles or scripts (strict CSP). Every page works without JavaScript (the first scene of the loop shows), hidden start states
+  have a 3 second fallback, and people whose device asks for reduced motion get no autoplay and the final state straight away.
+
 ## The intake assistant (chat interview)
 
 The assistant asks the questions for the case type, one at a time, and helps the person answer them. All of this
@@ -405,3 +448,6 @@ database/        everything about stored data
 - Legal review of the RDG boundary and the §43e BRAO terms; DPIA (GDPR Art. 35); data processing agreements (Art. 28)
 - Real lawyer verification against the BRAK register; real email notifications; malware scanning; managed key storage (KMS)
 - Hosting in the EU with `DEBUG=false`, real `SECRET_KEY`, `FIELD_ENCRYPTION_KEY` and `VAULT_KEY`, HTTPS
+
+## Free public demo (Render, invented data only)
+`render.yaml` describes a free demo service in the EU (Frankfurt). The free plan has no permanent disk, so uploaded files are lost whenever it sleeps or restarts. The database is an external free PostgreSQL (Neon, Frankfurt): enter its connection string as `DATABASE_URL` in Render (never commit it). `seed_demo` creates the invented cases and lawyers only when the database is empty, so they survive restarts. Because every provider is standard PostgreSQL, switching later (Supabase, AWS, an EU host) is a new `DATABASE_URL` plus `pg_dump`/`psql`; move `FIELD_ENCRYPTION_KEY` and `VAULT_KEY` with any real data. Keys (`SECRET_KEY`, `FIELD_ENCRYPTION_KEY`, `VAULT_KEY`) and `SITE_URL` are entered in Render, never committed. `DEMO_MODE=true` is allowed here only because all data is invented. Real users need a paid EU server, the legal opinion and the DPIA first.

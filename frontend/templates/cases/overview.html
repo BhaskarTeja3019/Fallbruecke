@@ -12,7 +12,7 @@
         <span class="eyebrow text-accent-foreground">Next step</span>
         <span class="font-display text-lg font-bold">{{ next_step.label }}</span>
       </div>
-      <a class="btn btn-highlight" href="{% if next_step.tab == 'facts' %}{% url 'cases:facts' case.pk %}{% elif next_step.tab == 'documents' %}{% url 'cases:documents' case.pk %}{% elif next_step.tab == 'summary' %}{% url 'cases:summary' case.pk %}{% else %}{% url 'cases:lawyers' case.pk %}{% endif %}">Continue {% icon 'arrow-right' %}</a>
+      <a class="btn btn-highlight" href="{% if next_step.tab == 'facts' %}{% url 'cases:facts' case.pk %}{% elif next_step.tab == 'documents' %}{% url 'cases:documents' case.pk %}{% elif next_step.tab == 'summary' %}{% url 'cases:summary' case.pk %}{% else %}{% url 'cases:lawyers' case.pk %}{% endif %}">Continue {% icon 'arrow-right' 'size-4 nudge' %}</a>
     </div>
     {% endif %}
     <section class="flex flex-col gap-3">

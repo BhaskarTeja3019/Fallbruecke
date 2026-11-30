@@ -6,7 +6,7 @@
     <h1 class="page-title">Hello, {{ user.full_name }}</h1>
     <p class="text-muted-foreground">Your cases, deadlines and lawyers in one place.</p>
   </div>
-  <a class="btn btn-highlight" href="{% url 'cases:new' %}">{% icon 'plus' %} Start a new case</a>
+  <a class="btn btn-highlight" href="{% url 'cases:new' %}">{% icon 'plus' 'size-4 turn' %} Start a new case</a>
 </div>
 {% if rows %}
 <div class="stagger grid grid-cols-1 gap-4 md:grid-cols-2">
@@ -21,13 +21,13 @@
     </div>
     {% if r.next %}
     <div class="flex items-center justify-between rounded-lg border px-3 py-2 {{ r.next.urgency|urgency_box }}">
-      <span class="flex items-center gap-2 text-sm">{% icon 'calendar-clock' %} {{ r.next.label }}</span>
-      <span class="text-sm font-semibold {{ r.next.urgency|urgency_text }}">{{ r.next.days_left|days_left }}</span>
+      <span class="flex items-center gap-2 text-sm">{% if r.next.urgency == 'critical' or r.next.urgency == 'overdue' or r.next.urgency == 'soon' %}{% icon 'calendar-clock' 'size-4 wiggle' %}{% else %}{% icon 'calendar-clock' %}{% endif %} {{ r.next.label }}</span>
+      <span class="text-sm font-semibold {{ r.next.urgency|urgency_text }}" data-countdown>{{ r.next.days_left|days_left }}</span>
     </div>
     {% endif %}
     <div class="flex flex-col gap-1.5">
       <div class="flex items-center justify-between text-xs"><span class="font-medium">{% if r.step %}Next: {{ r.step.label|lower }}{% else %}All steps done{% endif %}</span><span class="text-muted-foreground">{{ r.done }} of {{ r.total }}</span></div>
-      <progress class="meter" max="{{ r.total }}" value="{{ r.done }}">{{ r.done }} of {{ r.total }}</progress>
+      <progress class="meter" data-grow max="{{ r.total }}" value="{{ r.done }}">{{ r.done }} of {{ r.total }}</progress>
     </div>
     <div class="text-muted-foreground flex items-center justify-between text-xs">
       <span>{% if r.mandate %}{{ r.mandate.lawyer.user.full_name }} · {{ r.mandate.get_status_display }}{% else %}No lawyer yet{% endif %}</span>
@@ -38,10 +38,10 @@
 </div>
 {% else %}
 <div class="card flex flex-col items-center gap-3 p-10 text-center">
-  {% icon 'file-text' 'size-10 text-muted-foreground' %}
-  <h2 class="font-display text-xl font-bold">No cases yet</h2>
+  <div class="envelope" aria-hidden="true"><span class="envelope-back"></span><span class="envelope-letter"><i></i><i class="w-3/4"></i><i></i></span><span class="envelope-front"></span><span class="envelope-flap"></span></div>
+  <h2 class="font-display mt-2 text-xl font-bold">No cases yet</h2>
   <p class="text-muted-foreground max-w-md text-sm">Tell us what happened and upload the letter you received. We sort your case, calculate your deadlines and show you lawyers who fit.</p>
-  <a class="btn btn-highlight" href="{% url 'cases:new' %}">{% icon 'plus' %} Start a new case</a>
+  <a class="btn btn-highlight" href="{% url 'cases:new' %}">{% icon 'plus' 'size-4 turn' %} Start a new case</a>
 </div>
 {% endif %}
 {% endblock %}

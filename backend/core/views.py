@@ -3,19 +3,19 @@ from django.shortcuts import redirect, render
 from legal.catalog import AREAS, CASE_TYPES, case_types_for
 
 PEOPLE_PROBLEMS = [
-    ("search", "Finding the right lawyer", "Verified specialists matched to your type of case, city and language, with the reason each one is shown. You choose; we never assign."),
-    ("compass", "Not knowing what kind of case it is", "Tell your story and upload your letter. Your case is sorted into one of 66 case types and turned into an organised file you check and confirm."),
-    ("calendar-clock", "Missing a legal deadline", "Deadlines are calculated from your dates with fixed legal rules, not AI, and shown from day one."),
-    ("file-stack", "Evidence scattered or disputed", "One vault for letters, contracts and messages. Each file is fingerprinted, encrypted and logged so it can be shown to be the original."),
-    ("coins", "Worrying about the cost", "Free for you. Lawyers who work with state legal aid are marked."),
-    ("languages", "Language barriers", "Use the platform in English or German and find lawyers who speak your language."),
+    ("search", "I don't know which lawyer to pick.", "We show 3 to 5 verified specialists for your kind of case, city and language, and say why each one fits. *You choose.*"),
+    ("compass", "I don't know what kind of case this is.", "Tell us what happened and upload the letter. We sort it into one of 66 case types and *you confirm*."),
+    ("calendar-clock", "I might miss a *deadline*.", "Dates come from fixed legal rules, *not AI*, and the closest one is shown first."),
+    ("file-stack", "My papers are all over the place.", "One encrypted vault. Every file is fingerprinted, so it can be *shown to be the original*."),
+    ("coins", "I'm worried about the cost.", "It is *free for you*. Lawyers who work with state legal aid are marked."),
+    ("languages", "My German isn't good enough.", "Use Fallbrücke in English or German and find lawyers who speak your language."),
 ]
 
 FIRM_PROBLEMS = [
-    ("clock", "Unpaid hours on first intake", "Each case arrives with facts, timeline, deadlines and open questions before the first call."),
-    ("file-search", "Facts that don't match the documents", "Every key fact is cross-checked between the client's answers and the documents. Conflicts are shown, never hidden."),
-    ("users", "Reaching the right clients", "Matching uses your specialist titles, case types, languages and capacity. No paid ranking."),
-    ("gavel", "Deadline risk on new mandates", "Your inbox is sorted by the nearest deadline, so urgent cases are seen first."),
+    ("clock", "First calls take unpaid hours.", "Each case arrives with facts, a timeline, deadlines and open questions."),
+    ("file-search", "Clients' stories don't match their papers.", "Every key fact is cross-checked. Conflicts are *shown, never hidden*."),
+    ("users", "We want the right clients.", "Matching uses your specialist titles, case types, languages and capacity. *No paid ranking.*"),
+    ("gavel", "New mandates hide deadline risk.", "Your inbox is sorted by the *nearest deadline*."),
 ]
 
 AREA_CARDS = [

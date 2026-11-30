@@ -3,7 +3,7 @@ from functools import lru_cache
 
 from django import template
 from django.conf import settings
-from django.utils.html import format_html
+from django.utils.html import conditional_escape, format_html
 from django.utils.safestring import mark_safe
 
 from legal.catalog import AREAS, CASE_TYPES, LANGUAGES
@@ -192,3 +192,13 @@ def voice_input(context, target_id: str, compact: bool = False):
 def speak_button(target: str, label: str = "Read aloud", lang: str = "", suffix=""):
     """Reads a piece of the page aloud with the browser's own voices. Nothing is sent anywhere."""
     return {"target": f"{target}{suffix}", "label": label, "lang": lang}
+
+
+@register.filter
+def emph(value):
+    """Turns *word* into a highlighted key phrase. Everything else is escaped."""
+    parts = re.split(r"\*([^*]+)\*", str(value))
+    return mark_safe("".join(
+        format_html('<strong class="hl font-semibold text-foreground">{}</strong>', p) if i % 2 else conditional_escape(p)
+        for i, p in enumerate(parts)
+    ))
