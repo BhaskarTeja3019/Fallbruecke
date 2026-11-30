@@ -11,6 +11,33 @@ legal deadlines and shows **verified lawyers** who fit. Lawyers receive a ready,
 Built with **Django 5.2 + HTMX + Tailwind** (compiled, no Node.js needed). All code is Python.
 All demo data is **invented**. Do not enter real personal data until the legal review and DPIA are done.
 
+## Quick start (5 minutes, no accounts or keys needed)
+
+Needs **Python 3.11+**. From the project folder:
+
+```
+python -m venv .venv
+.venv\Scripts\activate          # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py seed_demo
+python manage.py runserver
+```
+
+Open http://127.0.0.1:8000 and use the demo buttons on the sign-in page (all demo data is invented).
+The password for every demo account is `advocate-demo-2026`.
+
+**What to try (the main demo):** sign in as **Dr. Miriam Kessler** (employment lawyer) and open the case from
+**Mara Schulz**. It arrives already prepared: facts with their source sentences, deadlines, open questions and a
+draft first message. Or sign in as **Lena Fischer** (client) and upload `database/seed/samples/sample-dismissal-letter.pdf`.
+
+**Run the tests:** `python manage.py test` (171 tests). **AI accuracy test set:** `python manage.py ai_accuracy`.
+
+**What it does:** a person describes a legal problem and uploads a letter. The platform reads it, sorts it into
+one of 66 case types, asks the right questions, works out deadlines from legal rules (never from AI) and shows
+verified lawyers. The lawyer receives a ready, organised case file. It never gives legal advice. No AI key is needed:
+the default mode uses rules; an optional local model can be added (see below).
+
 ---
 
 ## Run it on Windows (step by step)
