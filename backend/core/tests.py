@@ -42,6 +42,19 @@ class LandingGestureTests(SimpleTestCase):
     def html(self):
         return self.client.get("/", HTTP_HOST="localhost").content.decode()
 
+    def test_landing_has_separate_sign_in_and_get_started_buttons(self):
+        html = self.html()
+        self.assertIn("/sign-in/", html)
+        self.assertIn("Get started", html)
+        self.assertGreaterEqual(html.count("Sign in"), 2)  # header button and hero link
+        self.assertIn("btn-gavel", html)  # the animated gavel button
+
+    def test_landing_shows_the_case_preview_and_the_lawyer_with_invented_data(self):
+        html = self.html()
+        for text in ("21", "days left", "Dr. Miriam Kessler", "Verified", "Not legal advice"):
+            self.assertIn(text, html)
+        self.assertIn("data-grow", html)
+
     def test_landing_is_short_and_has_the_loop(self):
         html = self.html()
         for hook in ('class="hl"', "data-loop", "data-reveal", "nudge", "Start your case", "I'm a lawyer"):
@@ -137,3 +150,36 @@ class DemoFirstCaseTests(TestCase):
         self.assertIn("Open questions", page)
         self.assertIn("Draft first message to the client", page)
         self.assertIn("Decide on this request", page)
+
+
+class RenderDemoConfigTests(SimpleTestCase):
+    """The free demo blueprint must stay a demo: EU region, no real secrets in the file, invented data only."""
+
+    def blueprint(self):
+        return (settings.BASE_DIR / "render.yaml").read_text()
+
+    def test_blueprint_is_free_eu_and_demo(self):
+        text = self.blueprint()
+        self.assertIn("plan: free", text)
+        self.assertIn("region: frankfurt", text)
+        self.assertIn("seed_demo", text)  # invented data is created again on each start
+        self.assertIn("--workers 1", text)  # one worker on the small free instance
+        self.assertIn("DATABASE_SSL", text)  # external PostgreSQL needs TLS
+        self.assertIn("AI_PROVIDER", text)
+        self.assertIn("value: rules", text)
+
+    def test_blueprint_holds_no_secrets(self):
+        text = self.blueprint()
+        for key in ("DATABASE_URL", "SECRET_KEY", "FIELD_ENCRYPTION_KEY", "VAULT_KEY", "SITE_URL"):
+            block = text.split(f"key: {key}")[1].split("- key:")[0]
+            self.assertIn("sync: false", block, key)  # entered in Render, never committed
+
+    def test_postgres_driver_is_installed(self):
+        self.assertIn("psycopg[binary]==", (settings.BASE_DIR / "requirements.txt").read_text())
+        import psycopg  # noqa: F401
+
+    def test_gunicorn_is_installed_and_app_object_exists(self):
+        self.assertIn("gunicorn==", (settings.BASE_DIR / "requirements.txt").read_text())
+        from config import wsgi
+
+        self.assertTrue(callable(wsgi.application))

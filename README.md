@@ -421,3 +421,6 @@ database/        everything about stored data
 - Legal review of the RDG boundary and the §43e BRAO terms; DPIA (GDPR Art. 35); data processing agreements (Art. 28)
 - Real lawyer verification against the BRAK register; real email notifications; malware scanning; managed key storage (KMS)
 - Hosting in the EU with `DEBUG=false`, real `SECRET_KEY`, `FIELD_ENCRYPTION_KEY` and `VAULT_KEY`, HTTPS
+
+## Free public demo (Render, invented data only)
+`render.yaml` describes a free demo service in the EU (Frankfurt). The free plan has no permanent disk, so uploaded files are lost whenever it sleeps or restarts. The database is an external free PostgreSQL (Neon, Frankfurt): enter its connection string as `DATABASE_URL` in Render (never commit it). `seed_demo` creates the invented cases and lawyers only when the database is empty, so they survive restarts. Because every provider is standard PostgreSQL, switching later (Supabase, AWS, an EU host) is a new `DATABASE_URL` plus `pg_dump`/`psql`; move `FIELD_ENCRYPTION_KEY` and `VAULT_KEY` with any real data. Keys (`SECRET_KEY`, `FIELD_ENCRYPTION_KEY`, `VAULT_KEY`) and `SITE_URL` are entered in Render, never committed. `DEMO_MODE=true` is allowed here only because all data is invented. Real users need a paid EU server, the legal opinion and the DPIA first.

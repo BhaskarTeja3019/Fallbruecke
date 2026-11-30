@@ -1,0 +1,39 @@
+# Render Blueprint: a free public DEMO of Fallbrücke with invented cases and lawyers only.
+# The web service is free and stateless. The database is an external PostgreSQL (Neon free, Frankfurt), so the invented demo data survives restarts;
+# seed_demo only fills an empty database. Uploaded files are still lost on restart (no disk on the free plan).
+# Never put real people's data on this service.
+services:
+  - type: web
+    name: fallbruecke-demo
+    runtime: python
+    plan: free
+    region: frankfurt            # EU
+    healthCheckPath: /
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    # migrate, create the invented demo data if the database is empty, then serve (one worker: small free instance)
+    startCommand: python manage.py migrate --noinput && python manage.py seed_demo && gunicorn --chdir backend config.wsgi:application --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.13.5
+      - key: DEBUG
+        value: "false"
+      - key: DEMO_MODE            # demo sign-in buttons. Only because every case and lawyer here is invented.
+        value: "true"
+      - key: AI_PROVIDER          # rule-based: no AI company, nothing leaves the service
+        value: rules
+      - key: ALLOWED_HOSTS
+        value: .onrender.com
+      - key: CSRF_TRUSTED_ORIGINS
+        value: https://*.onrender.com
+      - key: SITE_URL             # your service address, e.g. https://fallbruecke-demo.onrender.com
+        sync: false
+      - key: DATABASE_URL         # Neon connection string, entered in Render only
+        sync: false
+      - key: DATABASE_SSL
+        value: "true"
+      - key: SECRET_KEY
+        sync: false
+      - key: FIELD_ENCRYPTION_KEY
+        sync: false
+      - key: VAULT_KEY
+        sync: false

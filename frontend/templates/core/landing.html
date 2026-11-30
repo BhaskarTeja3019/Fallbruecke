@@ -15,7 +15,8 @@
       {% if user.is_authenticated %}
         <a class="btn btn-highlight" href="{{ user.home_url }}">Open dashboard {% icon 'arrow-right' 'size-4 nudge' %}</a>
       {% else %}
-        <a class="btn btn-highlight" href="{% url 'accounts:sign_in' %}">Sign in</a>
+        <a class="btn btn-gavel hover:bg-sidebar-accent" href="{% url 'accounts:sign_in' %}">{% icon 'gavel' 'size-4 gavel' %} Sign in</a>
+        <a class="btn btn-highlight" href="{% url 'accounts:register' %}">Get started</a>
       {% endif %}
     </div>
   </div>
@@ -29,6 +30,7 @@
       <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
         <a class="btn btn-highlight btn-lg cta-pulse" href="{% url 'accounts:register' %}">Start your case {% icon 'arrow-right' 'size-4 nudge' %}</a>
         <a class="link text-sidebar-muted hover:text-sidebar-foreground text-sm font-medium" href="{% url 'accounts:register' %}?as=lawyer">I'm a lawyer</a>
+        {% if not user.is_authenticated %}<a class="link text-sidebar-muted hover:text-sidebar-foreground text-sm font-medium" href="{% url 'accounts:sign_in' %}">Sign in</a>{% endif %}
       </div>
       <p class="text-sidebar-muted text-sm">Free for you. Not legal advice.</p>
     </div>
@@ -111,6 +113,41 @@
         <button type="button" data-goto>Check</button>
         <button type="button" data-goto>Deadline</button>
         <button type="button" data-goto>Lawyer</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="preview" class="scroll-mt-20">
+  <div class="mx-auto max-w-6xl px-4 py-16">
+    <h2 class="font-display max-w-2xl text-4xl leading-[1.1] font-extrabold">What you get in minutes, and who sees it <span class="hl">first</span>.</h2>
+    <p class="text-muted-foreground mt-3 max-w-xl text-lg">Example with invented details. Your own case looks like this once your letter is read.</p>
+    <div class="mt-10 grid gap-6 md:grid-cols-2">
+      <div class="card flex flex-col gap-4 p-6" data-reveal>
+        <p class="text-muted-foreground text-sm font-semibold">Your case</p>
+        <ul class="flex flex-col gap-2 text-base">
+          <li class="flex items-center gap-2"><span class="chip bg-success-soft text-success">{% icon 'check' 'size-3.5' %}</span> Letter read: dismissal dated 12 November</li>
+          <li class="flex items-center gap-2"><span class="chip bg-success-soft text-success">{% icon 'check' 'size-3.5' %}</span> Employer, contract and start date found</li>
+          <li class="flex items-center gap-2"><span class="chip bg-muted">{% icon 'clock' 'size-3.5' %}</span> Your deadline to act, worked out from the rules</li>
+        </ul>
+        <div>
+          <p class="text-3xl font-extrabold"><span class="tabular-nums" data-count="21">21</span> days left</p>
+          <progress class="meter mt-2" data-grow max="21" value="13">13 of 21 days used</progress>
+        </div>
+        <p class="text-muted-foreground text-sm">Deadlines come from legal rules, never from AI. Not legal advice.</p>
+      </div>
+      <div class="card flex flex-col gap-4 p-6" data-reveal>
+        <p class="text-muted-foreground text-sm font-semibold">Your lawyer</p>
+        <div class="flex items-center gap-4">
+          <span class="bg-primary text-primary-foreground flex size-12 shrink-0 items-center justify-center rounded-full text-lg font-bold" aria-hidden="true">MK</span>
+          <div>
+            <p class="text-lg font-bold">Dr. Miriam Kessler</p>
+            <p class="text-muted-foreground text-sm">Employment law, Berlin Mitte</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-2"><span class="chip bg-success-soft text-success px-3 py-1.5 text-sm">{% icon 'badge-check' 'size-3.5' %} Verified</span><span class="chip bg-muted px-3 py-1.5 text-sm">{% icon 'lock' 'size-3.5' %} Case sent encrypted</span></div>
+        <p class="text-base">Opens a prepared case: facts, documents and deadline in one place. Flat monthly fee for the lawyer, never per client.</p>
+        <a class="btn btn-primary self-start" href="{% url 'accounts:register' %}">Start your case {% icon 'arrow-right' 'size-4 nudge' %}</a>
       </div>
     </div>
   </div>
