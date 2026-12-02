@@ -82,6 +82,11 @@ class ShareForm(forms.Form):
         return scope
 
 
+class ShareManyForm(ShareForm):
+    """Same choices (what may they see, consent) for several lawyers at once; the lawyers come as repeated `lawyer` boxes."""
+    lawyer = None
+
+
 class MessageForm(forms.Form):
     body = forms.CharField(max_length=4000, widget=forms.Textarea(attrs={"class": INPUT, "rows": 2, "placeholder": "Write a message…"}))
 

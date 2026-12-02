@@ -183,3 +183,41 @@ class RenderDemoConfigTests(SimpleTestCase):
         from config import wsgi
 
         self.assertTrue(callable(wsgi.application))
+
+
+@override_settings(DEMO_MODE=True)
+class DemoLawyerListTests(TestCase):
+    def test_seed_adds_about_200_invented_lawyers_in_many_areas(self):
+        from collections import Counter
+
+        from lawyers.models import LawyerProfile
+
+        call_command("seed_demo", stdout=StringIO())
+        invented = LawyerProfile.objects.filter(user__email__regex=r"\.\d{3}\.demo@example\.com$")
+        self.assertEqual(invented.count(), 200)
+        self.assertTrue(all(lp.user.email.endswith("@example.com") for lp in invented))
+        self.assertEqual(len({lp.user.email for lp in invented}), 200)
+        self.assertGreaterEqual(len({a for lp in invented for a in lp.areas}), 15)
+        self.assertGreaterEqual(len({lp.city for lp in invented}), 8)
+        self.assertGreater(invented.filter(verification="verified").count(), 180)
+        self.assertTrue(all("Invented demo profile" in lp.bio for lp in invented))
+        plans = Counter(lp.subscription.plan for lp in invented if hasattr(lp, "subscription"))
+        self.assertTrue(plans)  # some have paid plans; plans never change ranking (matching has no plan input)
+
+    def test_the_prepared_demo_cases_are_unchanged(self):
+        from cases.models import Mandate
+
+        call_command("seed_demo", stdout=StringIO())
+        self.assertTrue(Mandate.objects.filter(lawyer__user__email="kessler.demo@example.com", case__owner__email="mara.demo@example.com").exists())
+
+    def test_a_new_client_case_shows_at_least_six_lawyers_to_pick_from(self):
+        from accounts.models import User
+        from cases import services
+        from cases.models import Case
+
+        call_command("seed_demo", stdout=StringIO())
+        lena = User.objects.get(email="jonas.demo@example.com")
+        case = Case.objects.filter(owner=lena).first()
+        self.client.force_login(lena)
+        page = self.client.get(reverse("cases:lawyers", args=[case.pk])).content.decode()
+        self.assertGreaterEqual(page.count("data-pick-box"), 6)

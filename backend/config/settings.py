@@ -261,7 +261,7 @@ DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "Fallbrücke <no-reply@fallbrueck
 SITE_URL = (env("SITE_URL", "http://127.0.0.1:8000") or "").rstrip("/")
 
 # ---------- Lawyer requests and follow-ups ----------
-MAX_PARALLEL_REQUESTS = int(env("MAX_PARALLEL_REQUESTS", "3"))   # lawyers a person can ask at the same time
+MAX_PARALLEL_REQUESTS = int(env("MAX_PARALLEL_REQUESTS", "6"))   # lawyers a person can ask at the same time
 REQUEST_RESPONSE_HOURS = int(env("REQUEST_RESPONSE_HOURS", "72"))  # then the request expires
 REMINDER_AFTER_HOURS = tuple(int(h) for h in (env("REMINDER_AFTER_HOURS", "24,48") or "").split(",") if h.strip())
 # Reminders and expiry run by themselves every few minutes while the app is used, or with `manage.py send_followups`.

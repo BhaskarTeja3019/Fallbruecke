@@ -1,5 +1,5 @@
 """
-Create invented demo data: 3 people with cases, 18 lawyers, 1 admin.
+Create invented demo data: 4 people with cases, 18 lawyers (+200 invented ones), 1 admin.
 
     python manage.py seed_demo          # only if the database is empty
     python manage.py seed_demo --reset  # delete everything and start again (demo mode only)
@@ -81,6 +81,7 @@ class Command(BaseCommand):
 
     def add_arguments(self, parser):
         parser.add_argument("--reset", action="store_true", help="Delete all data first (demo mode only).")
+        parser.add_argument("--lawyers", type=int, default=200, help="How many extra invented lawyers to add (0 for none).")
 
     def handle(self, *args, **opts):
         from django.test.utils import override_settings
@@ -89,7 +90,7 @@ class Command(BaseCommand):
         with override_settings(EMAIL_BACKEND="django.core.mail.backends.locmem.EmailBackend"):
             self._handle(*args, **opts)
 
-    def _handle(self, *args, reset=False, **opts):
+    def _handle(self, *args, reset=False, lawyers=200, **opts):
         if reset:
             if not settings.DEMO_MODE:
                 raise CommandError("--reset is only allowed with DEMO_MODE on.")
@@ -209,6 +210,11 @@ class Command(BaseCommand):
         with override_settings(AGENT_JOBS_SYNC=True):
             jobs.start(c4, AgentJob.Kind.LAWYER_BRIEF, profiles["kessler"].user)
 
+        if lawyers:  # after the prepared cases, so those stay exactly as they are
+            from core.demo_lawyers import build_demo_lawyers
+
+            made = build_demo_lawyers(lawyers, admin=admin, start=100)
+            self.stdout.write(f"Added {len(made)} invented lawyers.")
         self.stdout.write(self.style.SUCCESS(f"Demo data created. Password for every demo account: {PASSWORD}"))
         self.stdout.write("Demo accounts: lena / jonas / aylin / mara (people), kessler / berger / yilmaz (lawyers), admin  — all @ .demo@example.com")
 

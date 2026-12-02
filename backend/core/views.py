@@ -3,7 +3,7 @@ from django.shortcuts import redirect, render
 from legal.catalog import AREAS, CASE_TYPES, case_types_for
 
 PEOPLE_PROBLEMS = [
-    ("search", "I don't know which lawyer to pick.", "We show 3 to 5 verified specialists for your kind of case, city and language, and say why each one fits. *You choose.*"),
+    ("search", "I don't know which lawyer to pick.", "We show verified specialists for your kind of case, city and language, and say why each one fits. *You choose.* Up to 6 at once."),
     ("compass", "I don't know what kind of case this is.", "Tell us what happened and upload the letter. We sort it into one of 66 case types and *you confirm*."),
     ("calendar-clock", "I might miss a *deadline*.", "Dates come from fixed legal rules, *not AI*, and the closest one is shown first."),
     ("file-stack", "My papers are all over the place.", "One encrypted vault. Every file is fingerprinted, so it can be *shown to be the original*."),
@@ -32,7 +32,7 @@ WORKFLOW = [
     ("platform", "Facts are cross-checked", "Your answers, your documents and the legal rules are compared. Any conflict is shown to you to resolve."),
     ("platform", "Deadlines are set", "Legal deadlines are calculated with fixed rules, moved off weekends and holidays, and shown from day one."),
     ("you", "Confirm what we understood", "You check the summary and confirm it. Nothing goes to a lawyer before this."),
-    ("you", "Choose a lawyer", "You see 3 to 5 verified lawyers who fit your case, with the reason each is shown. You choose one and decide what they see."),
+    ("you", "Choose a lawyer", "You see verified lawyers who fit your case, with the reason each is shown. You tick up to 6 and decide what they see. The first to accept gets your case."),
     ("lawyer", "The lawyer reviews and accepts", "The lawyer checks the file, confirms or corrects the case type and accepts or declines."),
     ("lawyer", "Work together", "Messages and documents stay in one place. The lawyer exports a case bundle with an integrity report."),
 ]
@@ -57,7 +57,7 @@ POLICY_BY_STAGE = [
 FAQ = [
     ("Is Fallbrücke a law firm? Does it give legal advice?", "No. Fallbrücke prepares and organises your case and connects you with a lawyer. Only your lawyer gives legal advice about your situation."),
     ("Which problems can I bring?", "Employment, tenancy and family matters are fully supported with guided questions and deadlines. Other areas (66 case types in total) can be sorted and passed to a suitable lawyer with a basic intake."),
-    ("How is my lawyer chosen?", "You choose. We show 3 to 5 verified lawyers who handle your type of case, speak your language and have time, ranked by a published formula. Lawyers cannot pay for a better place."),
+    ("How is my lawyer chosen?", "You choose, up to 6 at once. We show verified lawyers who handle your type of case, speak your language and have time, ranked by a published formula. Lawyers cannot pay for a better place."),
     ("Who can see my information?", "Only you, until you choose a lawyer and agree to share. Platform staff see technical data and the audit log, not your case content."),
     ("What does it cost?", "Using Fallbrücke is free for the public. Your lawyer's fees are agreed between you and your lawyer. Legal expenses insurance or state legal aid (Beratungshilfe, Prozesskostenhilfe) may cover them."),
     ("Does my story go to an AI company?", "Not by default. The AI assistants run locally on the platform's own machine. A cloud model is used only if switched on, only from an EU provider, and only after names and contact details are removed."),

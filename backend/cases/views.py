@@ -22,7 +22,7 @@ from legal.topics import topic_for
 
 from . import services
 from .access import client_case
-from .forms import (DataRequestForm, DeleteCaseForm, MessageForm, NewCaseForm, ShareForm, StoryForm, UploadForm,
+from .forms import (DataRequestForm, DeleteCaseForm, MessageForm, NewCaseForm, ShareForm, ShareManyForm, StoryForm, UploadForm,
                     answers_form, clean_answers)
 from .models import Analysis, Case, Evidence, Mandate
 
@@ -309,12 +309,57 @@ def lawyers(request, case_id):
     ctx = _ctx(case, "lawyers", mandate=accepted, waiting=waiting, past=past, factors=RANKING_FACTORS, proposals=proposals,
                max_parallel=settings.MAX_PARALLEL_REQUESTS, slots_left=max(0, settings.MAX_PARALLEL_REQUESTS - len(waiting)))
     if not accepted and case.status in (Case.Status.CONFIRMED, Case.Status.SHARED) and len(waiting) < settings.MAX_PARALLEL_REQUESTS:
-        matches, excluded, info = match_lawyers(case)
+        matches, excluded, info = match_lawyers(case, limit=PICK_LIST)
         skip = set(case.mandates.filter(status__in=[Mandate.Status.REQUESTED, Mandate.Status.DECLINED, Mandate.Status.EXPIRED])
                    .values_list("lawyer_id", flat=True))
         ctx.update(can_request=True, matches=[m for m in matches if m.lawyer.pk not in skip], excluded_count=len(excluded), info=info,
                    share_form=ShareForm(), needs_sensitive=case.has_sensitive_facts())
     return render(request, "cases/lawyers.html", ctx)
+
+
+PICK_LIST = 12  # lawyers shown to choose from; the person may send the case to up to MAX_PARALLEL_REQUESTS (6) of them
+
+
+@client_only
+@require_POST
+def request_lawyers(request, case_id):
+    """Send the case to several lawyers in one go (up to MAX_PARALLEL_REQUESTS open at once). The first to accept gets it."""
+    from django.conf import settings
+
+    case = client_case(request.user, case_id)
+    if case.status not in (Case.Status.CONFIRMED, Case.Status.SHARED):
+        messages.error(request, "Please confirm your case summary first.")
+        return redirect("cases:summary", case.pk)
+    form = ShareManyForm(request.POST)
+    if not form.is_valid():
+        messages.error(request, " ".join(e for errs in form.errors.values() for e in errs))
+        return redirect("cases:lawyers", case.pk)
+    ids = list(dict.fromkeys(int(x) for x in request.POST.getlist("lawyer") if x.isdigit()))
+    slots = max(0, settings.MAX_PARALLEL_REQUESTS - case.open_requests().count())
+    if not ids:
+        messages.error(request, "Tick at least one lawyer.")
+        return redirect("cases:lawyers", case.pk)
+    if len(ids) > slots:
+        messages.error(request, f"You can ask up to {settings.MAX_PARALLEL_REQUESTS} lawyers at the same time. You can add {slots} more now.")
+        return redirect("cases:lawyers", case.pk)
+    by_id = {m.lawyer.pk: m for m in match_lawyers(case, limit=50)[0]}  # only lawyers that pass the filters can be chosen
+    sent, failed = [], 0
+    for pk in ids:
+        match = by_id.get(pk)
+        if not match:
+            failed += 1
+            continue
+        try:
+            services.request_lawyer(case, request.user, match.lawyer, form.cleaned_data["scope"], match.score, match.reasons)
+            sent.append(match.lawyer.user.full_name)
+        except ValueError as exc:
+            messages.error(request, str(exc))
+            failed += 1
+    if sent:
+        messages.success(request, f"Sent to {len(sent)} lawyer{'s' if len(sent) != 1 else ''}: {', '.join(sent)}. We remind them by email. The first lawyer to accept gets your case.")
+    if failed and not sent:
+        messages.error(request, "These lawyers are not available for your case any more. Please choose others.")
+    return redirect("cases:lawyers", case.pk)
 
 
 @client_only

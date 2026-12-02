@@ -82,8 +82,10 @@
   <section class="flex flex-col gap-4">
     <div class="flex flex-col gap-1">
       <h2 class="font-display text-xl font-bold">Lawyers for: {{ case.topic }}</h2>
-      <p class="text-muted-foreground text-sm">You can ask up to {{ max_parallel }} lawyers at once{% if waiting %} ({{ slots_left }} more){% endif %}; the first to accept gets your case. {{ matches|length }} of {{ info.total_considered }} verified lawyers work in this field{% if info.languages %} and speak {{ info.languages|join:" or " }}{% endif %}.{% if info.very_urgent %} Your deadline is very close, so only lawyers who reply within 24 hours are shown.{% endif %}</p>
+      <p class="text-muted-foreground text-sm">Tick up to {{ slots_left }} lawyer{{ slots_left|pluralize }}{% if waiting %} (you already asked {{ waiting|length }}){% endif %} and send your case to all of them at once. The first lawyer to accept gets your case. Showing {{ matches|length }} of {{ info.total_considered }} verified lawyers who work in this field{% if info.languages %} and speak {{ info.languages|join:" or " }}{% endif %}.{% if info.very_urgent %} Your deadline is very close, so only lawyers who reply within 24 hours are shown.{% endif %}</p>
     </div>
+    <form method="post" action="{% url 'cases:request_lawyers' case.pk %}" class="flex flex-col gap-4" data-pick data-max="{{ slots_left }}">
+    {% csrf_token %}
     {% for m in matches %}
     <article class="card flex flex-col gap-4 p-5">
       <div class="flex flex-wrap items-start justify-between gap-3">
@@ -117,20 +119,9 @@
       </dl>
       {% endwith %}
       {% if m.lawyer.bio %}<p class="text-muted-foreground text-sm">{{ m.lawyer.bio }}</p>{% endif %}
-      <details class="rounded-lg border">
-        <summary class="flex items-center justify-between px-4 py-2.5 text-sm font-medium">Choose {{ m.lawyer.user.full_name }} <span class="rotate-open transition-transform">{% icon 'chevron-right' %}</span></summary>
-        <form method="post" action="{% url 'cases:request_lawyer' case.pk %}" class="flex flex-col gap-3 border-t p-4">
-          {% csrf_token %}<input type="hidden" name="lawyer" value="{{ m.lawyer.pk }}">
-          <fieldset class="flex flex-col gap-2"><legend class="label mb-1">What may this lawyer see?</legend>
-            {% for value, label in share_form.fields.scope.choices %}
-            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="scope" value="{{ value }}" class="size-4" checked {% if value == 'summary' %}required{% endif %}> {{ label }}</label>
-            {% endfor %}
-          </fieldset>
-          {% if needs_sensitive %}<p class="bg-accent/60 rounded-lg p-2.5 text-xs">Your answers include sensitive details you agreed to share. They are part of the summary.</p>{% endif %}
-          <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" value="on" class="mt-0.5 size-4" required> <span>{{ share_form.fields.consent.label }}</span></label>
-          <button class="btn btn-highlight w-fit" type="submit">{% icon 'send' %} Send my case to this lawyer</button>
-        </form>
-      </details>
+      <label class="pick-box flex cursor-pointer items-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium">
+        <input type="checkbox" name="lawyer" value="{{ m.lawyer.pk }}" class="size-4" data-pick-box> Choose {{ m.lawyer.user.full_name }}
+      </label>
     </article>
     {% empty %}
     <div class="card p-6 text-sm">
@@ -138,6 +129,23 @@
       <p class="text-muted-foreground mt-1">{{ info.error|default:"All lawyers for this area are full this week or do not speak your language." }} If your deadline is close, contact the local bar association's lawyer search or a legal aid office today.</p>
     </div>
     {% endfor %}
+    {% if matches %}
+    <div class="card pick-panel sticky bottom-4 flex flex-col gap-3 p-5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h3 class="font-display text-lg font-bold">Send your case</h3>
+        <span class="chip bg-muted"><span data-pick-count>0</span> of {{ slots_left }} chosen</span>
+      </div>
+      <fieldset class="flex flex-col gap-2"><legend class="label mb-1">What may these lawyers see?</legend>
+        {% for value, label in share_form.fields.scope.choices %}
+        <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="scope" value="{{ value }}" class="size-4" checked {% if value == 'summary' %}required{% endif %}> {{ label }}</label>
+        {% endfor %}
+      </fieldset>
+      {% if needs_sensitive %}<p class="bg-accent/60 rounded-lg p-2.5 text-xs">Your answers include sensitive details you agreed to share. They are part of the summary.</p>{% endif %}
+      <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="consent" value="on" class="mt-0.5 size-4" required> <span>I agree that the lawyers I ticked may see the parts I selected, to decide whether to take my case and to work on it.</span></label>
+      <button class="btn btn-highlight w-fit" type="submit" data-pick-send disabled>{% icon 'send' %} Send my case to the chosen lawyers</button>
+    </div>
+    {% endif %}
+    </form>
   </section>
   <aside class="flex flex-col gap-4">
     <div class="card flex flex-col gap-3 p-5">

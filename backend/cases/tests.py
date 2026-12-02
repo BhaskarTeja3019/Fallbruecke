@@ -6,6 +6,7 @@ from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import Client, TestCase, override_settings
+from django.urls import reverse
 
 from accounts.models import User
 from audit.models import AuditEvent, verify_chain
@@ -13,7 +14,7 @@ from lawyers.matching import match_lawyers
 from lawyers.models import LawyerProfile
 
 from . import services
-from .models import Case, Evidence
+from .models import Case, Evidence, Mandate
 
 H = {"HTTP_HOST": "localhost"}
 
@@ -458,3 +459,49 @@ class DashboardGestureTests(Base):
         html = self.client_for(self.owner).get(f"/app/cases/{self.case.pk}/", **H).content.decode()
         self.assertIn("data-reveal", html)
         self.assertIn("data-countdown", html)
+
+
+class PickSixLawyersTests(Base):
+    """After filing, the person ticks up to 6 lawyers and sends the case to all of them at once."""
+
+    def setUp(self):
+        super().setUp()
+        Case.objects.filter(pk=self.case.pk).update(status=Case.Status.CONFIRMED)
+        self.lawyers = [make_lawyer(f"anwalt{i}") for i in range(8)]
+        self.c = self.client_for(self.owner)
+        self.url = reverse("cases:request_lawyers", args=[self.case.pk])
+
+    def post(self, lawyers, consent=True):
+        data = {"lawyer": [lp.pk for lp in lawyers], "scope": ["summary", "messages"]}
+        if consent:
+            data["consent"] = "on"
+        return self.c.post(self.url, data)
+
+    def test_default_limit_is_six(self):
+        from django.conf import settings
+
+        self.assertEqual(settings.MAX_PARALLEL_REQUESTS, 6)
+
+    def test_page_lets_the_person_tick_lawyers(self):
+        page = self.c.get(reverse("cases:lawyers", args=[self.case.pk])).content.decode()
+        self.assertIn("data-pick", page)
+        self.assertEqual(page.count("data-pick-box"), 8)
+        self.assertIn("Tick up to 6 lawyers", page)
+
+    def test_six_lawyers_in_one_go(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            self.post(self.lawyers[:6])
+        self.assertEqual(Mandate.objects.filter(case=self.case, status=Mandate.Status.REQUESTED).count(), 6)
+
+    def test_seven_is_refused_and_nothing_is_sent(self):
+        self.post(self.lawyers[:7])
+        self.assertEqual(Mandate.objects.filter(case=self.case).count(), 0)
+
+    def test_consent_is_required(self):
+        self.post(self.lawyers[:2], consent=False)
+        self.assertEqual(Mandate.objects.filter(case=self.case).count(), 0)
+
+    def test_a_lawyer_who_does_not_fit_is_skipped(self):
+        wrong = make_lawyer("steuer", areas=("tax",), types=("tax.assessment",))
+        self.post([self.lawyers[0], wrong])
+        self.assertEqual(list(Mandate.objects.filter(case=self.case).values_list("lawyer_id", flat=True)), [self.lawyers[0].pk])
