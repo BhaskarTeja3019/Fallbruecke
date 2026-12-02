@@ -449,7 +449,24 @@ document.addEventListener("click", function (e) {
     whenVisible(fresh(root, "[data-count]"), function (el) { count(el); }, 0.6);
     fresh(root, "[data-loop]").forEach(loop);
     fresh(root, "[data-tabs]").forEach(tabs);
+    fresh(root, "[data-pick]").forEach(pick);
     fresh(root, "progress[data-grow]").forEach(grow);
+  }
+
+  // Lawyer choice: tick up to data-max lawyers; the rest switch off at the limit, the send button needs at least one.
+  function pick(form) {
+    var max = parseInt(form.getAttribute("data-max"), 10) || 1;
+    var boxes = Array.prototype.slice.call(form.querySelectorAll("[data-pick-box]"));
+    var counter = form.querySelector("[data-pick-count]");
+    var send = form.querySelector("[data-pick-send]");
+    function update() {
+      var n = boxes.filter(function (b) { return b.checked; }).length;
+      if (counter) counter.textContent = String(n);
+      if (send) send.disabled = n === 0;
+      boxes.forEach(function (b) { b.disabled = !b.checked && n >= max; });
+    }
+    boxes.forEach(function (b) { b.addEventListener("change", update); });
+    update();
   }
 
   if (document.readyState !== "loading") init(); else document.addEventListener("DOMContentLoaded", function () { init(); });

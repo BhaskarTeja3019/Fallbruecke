@@ -370,3 +370,7 @@ details[open] > :not(summary) { animation: enter 260ms var(--ease-smooth) both; 
 .js .btn-gavel:hover .gavel, .js .btn-gavel:focus-visible .gavel { animation: strike 0.6s ease-out 1 both; }
 .btn-gavel::after { content: ""; position: absolute; inset: 0; border-radius: inherit; border: 1px solid var(--highlight); opacity: 0; pointer-events: none; }
 .js .btn-gavel:hover::after, .js .btn-gavel:focus-visible::after { animation: ripple 0.7s ease-out 0.3s 1; }
+
+/* Lawyer choice: the ticked card is highlighted */
+.pick-box:has(input:checked) { border-color: var(--color-primary); background: var(--color-accent); }
+.pick-box:has(input:disabled) { opacity: .5; cursor: not-allowed; }

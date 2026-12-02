@@ -196,7 +196,7 @@ def request_lawyer(case: Case, actor, lawyer, scope: list[str], score: int, reas
             raise ValueError(f"You can ask up to {settings.MAX_PARALLEL_REQUESTS} lawyers at the same time. Wait for an answer or withdraw a request.")
         now = timezone.now()
         mandate = Mandate.objects.create(case=case, lawyer=lawyer, scope=scope, consent_at=now,
-                                         match_score=score, match_reasons=reasons, expires_at=followups.answer_by(now))
+                                         match_score=score, match_reasons=reasons, expires_at=followups.answer_by(now, case))
         Consent.objects.create(user=actor, case=case, kind=Consent.Kind.SHARE_WITH_LAWYER,
                                details={"lawyer": lawyer.user.full_name, "firm": lawyer.firm_name, "scope": scope, "mandate": mandate.pk})
         case.status = Case.Status.SHARED

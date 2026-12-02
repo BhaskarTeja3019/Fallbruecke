@@ -1,4 +1,5 @@
 from datetime import timedelta
+from django.urls import reverse
 
 from django.core import mail
 from django.test import override_settings
@@ -130,3 +131,55 @@ class SendFollowupsCommandTests(Base):
         call_command("send_followups", stdout=out)
         self.assertIn("Reminders sent: 0", out.getvalue())
         self.assertLess(timezone.now(), timezone.now() + timedelta(seconds=1))
+
+
+@override_settings(MAX_PARALLEL_REQUESTS=6, REQUEST_RESPONSE_HOURS=72, REMINDER_AFTER_HOURS=(24, 48),
+                   URGENT_DEADLINE_DAYS=7, URGENT_RESPONSE_HOURS=24, URGENT_REMINDER_AFTER_HOURS=(4, 12))
+class LawyerAlertTests(Base):
+    """Every chosen lawyer is told at once by email and in the app; urgent cases get a shorter window and earlier reminders."""
+
+    def setUp(self):
+        super().setUp()
+        self.lawyers = [make_lawyer(f"alert{i}") for i in range(6)]
+
+    def send(self):
+        with self.captureOnCommitCallbacks(execute=True):
+            return [services.request_lawyer(self.case, self.owner, lp, ["summary"], 80, []) for lp in self.lawyers]
+
+    def test_six_lawyers_get_an_email_and_an_in_app_notice(self):
+        ms = self.send()
+        self.assertEqual(len(mail.outbox), 6)
+        self.assertEqual(sorted(m.to[0] for m in mail.outbox), sorted(lp.user.email for lp in self.lawyers))
+        for m in ms:
+            n = m.notice
+            self.assertIsNotNone(n)
+            self.assertIsNotNone(n.emailed_at)
+            self.assertIn("first to accept", n.body)
+
+    def test_urgent_case_has_24h_window_and_early_reminders(self):
+        today = timezone.localdate()
+        services.save_answers(self.case, self.owner, {"received_date": (today - timedelta(days=18)).isoformat()})
+        self.case.refresh_from_db()
+        self.assertTrue(followups.is_urgent(self.case))
+        (m, *_) = self.send()
+        self.assertLessEqual((m.expires_at - m.created_at), timedelta(hours=24, minutes=1))
+        self.assertIn("URGENT", m.notice.title)
+        mail.outbox.clear()
+        with self.captureOnCommitCallbacks(execute=True):
+            stats = followups.sweep(now=m.created_at + timedelta(hours=5))
+        self.assertEqual(stats["reminded"], 6)
+        self.assertEqual(len(mail.outbox), 6)
+        self.assertIn("URGENT Reminder", mail.outbox[0].subject)
+
+    def test_normal_case_keeps_72h_and_first_reminder_after_24h(self):
+        (m, *_) = self.send()
+        self.assertGreater(m.expires_at - m.created_at, timedelta(hours=70))
+        self.assertEqual(followups.sweep(now=m.created_at + timedelta(hours=5))["reminded"], 0)
+        self.assertEqual(followups.sweep(now=m.created_at + timedelta(hours=25))["reminded"], 6)
+
+    def test_person_sees_that_lawyers_were_emailed(self):
+        self.send()
+        c = self.client_for(self.owner)
+        page = c.get(reverse("cases:lawyers", args=[self.case.pk])).content.decode()
+        self.assertIn("Email sent", page)
+        self.assertIn("In-app notice", page)
