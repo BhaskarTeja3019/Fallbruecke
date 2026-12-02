@@ -33,7 +33,7 @@
   <div class="flex flex-wrap items-end justify-between gap-2">
     <div class="flex flex-col gap-1">
       <h2 class="section-title">Waiting for an answer ({{ waiting|length }} of {{ max_parallel }})</h2>
-      <p class="text-muted-foreground text-sm">The first lawyer to accept gets your case; the others are told it is taken. We remind each lawyer by email until they answer.</p>
+      <p class="text-muted-foreground text-sm">Each lawyer was told at once by email to their registered address and in their Fallbrücke inbox. We remind them until they answer ({% if urgent %}after 4 h and 12 h, because your deadline is close{% else %}after 24 h and 48 h{% endif %}). The first lawyer to accept gets your case; the others are told it is taken.</p>
     </div>
   </div>
   <ul class="stagger flex flex-col divide-y rounded-xl border">
@@ -44,6 +44,7 @@
         <div class="flex flex-col">
           <span class="font-medium">{{ w.lawyer.user.full_name }}</span>
           <span class="text-muted-foreground text-xs">Sent {{ w.created_at|date:"d M, H:i" }} · answer by {{ w.expires_at|date:"d M, H:i" }}{% if w.reminders_sent %} · {{ w.reminders_sent }} reminder{{ w.reminders_sent|pluralize }} sent{% endif %}</span>
+          {% with n=w.notice %}{% if n %}<span class="mt-1 flex flex-wrap gap-1.5"><span class="chip bg-success-soft text-success text-xs">{% icon 'check' 'size-3' %} In-app notice</span>{% if n.emailed_at %}<span class="chip bg-success-soft text-success text-xs">{% icon 'check' 'size-3' %} Email sent {{ n.emailed_at|date:"H:i" }}</span>{% else %}<span class="chip bg-muted text-xs">Email queued</span>{% endif %}</span>{% endif %}{% endwith %}
         </div>
       </div>
       <div class="flex items-center gap-2">

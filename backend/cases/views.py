@@ -20,7 +20,7 @@ from legal.documents import required_documents
 from legal.questions import questions_for
 from legal.topics import topic_for
 
-from . import services
+from . import followups, services
 from .access import client_case
 from .forms import (DataRequestForm, DeleteCaseForm, MessageForm, NewCaseForm, ShareForm, ShareManyForm, StoryForm, UploadForm,
                     answers_form, clean_answers)
@@ -307,7 +307,8 @@ def lawyers(request, case_id):
     proposals = list(Proposal.objects.filter(mandate__case=case).select_related("mandate__lawyer__user"))
     Proposal.objects.filter(mandate__case=case, seen_at__isnull=True).update(seen_at=timezone.now())
     ctx = _ctx(case, "lawyers", mandate=accepted, waiting=waiting, past=past, factors=RANKING_FACTORS, proposals=proposals,
-               max_parallel=settings.MAX_PARALLEL_REQUESTS, slots_left=max(0, settings.MAX_PARALLEL_REQUESTS - len(waiting)))
+               max_parallel=settings.MAX_PARALLEL_REQUESTS, slots_left=max(0, settings.MAX_PARALLEL_REQUESTS - len(waiting)),
+               urgent=followups.is_urgent(case))
     if not accepted and case.status in (Case.Status.CONFIRMED, Case.Status.SHARED) and len(waiting) < settings.MAX_PARALLEL_REQUESTS:
         matches, excluded, info = match_lawyers(case, limit=PICK_LIST)
         skip = set(case.mandates.filter(status__in=[Mandate.Status.REQUESTED, Mandate.Status.DECLINED, Mandate.Status.EXPIRED])

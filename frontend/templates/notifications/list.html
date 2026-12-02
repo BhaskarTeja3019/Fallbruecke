@@ -17,6 +17,7 @@
       <span class="flex min-w-0 flex-1 flex-col gap-0.5">
         <span class="text-sm {% if n.is_unread %}font-semibold{% else %}font-medium{% endif %}">{{ n.title }}</span>
         {% if n.body %}<span class="text-muted-foreground text-sm">{{ n.body }}</span>{% endif %}
+        {% if n.emailed_at %}<span class="text-muted-foreground text-xs">Also emailed to {{ user.email }} at {{ n.emailed_at|date:"H:i" }}</span>{% endif %}
       </span>
       <span class="text-muted-foreground shrink-0 text-xs whitespace-nowrap">{{ n.created_at|timesince }} ago</span>
     </a>

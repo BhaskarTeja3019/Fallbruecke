@@ -276,6 +276,14 @@ class Mandate(models.Model):
             return None
         return max(0, int((self.expires_at - timezone.now()).total_seconds() // 3600))
 
+    @property
+    def notice(self):
+        """The lawyer's 'new case request' notification for this case (in-app), with emailed_at once the email went out."""
+        from notifications.models import Notification
+
+        return (Notification.objects.filter(user_id=self.lawyer.user_id, kind="request.new", url__contains=str(self.case_id))
+                .order_by("-created_at").first())
+
 
 class Proposal(models.Model):
     """A lawyer who was too late (another lawyer accepted first) tells the person they are still interested."""

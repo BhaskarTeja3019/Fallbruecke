@@ -264,6 +264,10 @@ SITE_URL = (env("SITE_URL", "http://127.0.0.1:8000") or "").rstrip("/")
 MAX_PARALLEL_REQUESTS = int(env("MAX_PARALLEL_REQUESTS", "6"))   # lawyers a person can ask at the same time
 REQUEST_RESPONSE_HOURS = int(env("REQUEST_RESPONSE_HOURS", "72"))  # then the request expires
 REMINDER_AFTER_HOURS = tuple(int(h) for h in (env("REMINDER_AFTER_HOURS", "24,48") or "").split(",") if h.strip())
+# Urgent cases (legal deadline within URGENT_DEADLINE_DAYS): shorter answer window and earlier reminders.
+URGENT_DEADLINE_DAYS = int(env("URGENT_DEADLINE_DAYS", "7"))
+URGENT_RESPONSE_HOURS = int(env("URGENT_RESPONSE_HOURS", "24"))
+URGENT_REMINDER_AFTER_HOURS = tuple(int(h) for h in (env("URGENT_REMINDER_AFTER_HOURS", "4,12") or "").split(",") if h.strip())
 # Reminders and expiry run by themselves every few minutes while the app is used, or with `manage.py send_followups`.
 FOLLOWUPS_AUTORUN = env_bool("FOLLOWUPS_AUTORUN", True) and "test" not in __import__("sys").argv[1:2]
 FOLLOWUP_TICK_SECONDS = int(env("FOLLOWUP_TICK_SECONDS", "300"))

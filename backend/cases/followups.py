@@ -49,17 +49,47 @@ def _person_url(case: Case) -> str:
     return reverse("cases:lawyers", args=[case.pk])
 
 
-def answer_by(created_at=None):
-    return (created_at or timezone.now()) + timedelta(hours=settings.REQUEST_RESPONSE_HOURS)
+def legal_deadline(case: Case):
+    """The nearest legal deadline the lawyer acts on (from rules, never AI), or None."""
+    from legal.deadlines import next_legal_deadline
+
+    try:
+        return next_legal_deadline([d for d in case.deadlines() if d.key != "jobseeker_registration"])
+    except Exception:  # noqa: BLE001 - a case without enough facts has no deadline yet
+        return None
+
+
+def is_urgent(case: Case) -> bool:
+    d = legal_deadline(case)
+    return bool(d and d.days_left <= settings.URGENT_DEADLINE_DAYS)
+
+
+def answer_by(created_at=None, case: Case | None = None):
+    hours = settings.URGENT_RESPONSE_HOURS if case is not None and is_urgent(case) else settings.REQUEST_RESPONSE_HOURS
+    return (created_at or timezone.now()) + timedelta(hours=hours)
+
+
+def _is_urgent_request(mandate: Mandate) -> bool:
+    expires = mandate.expires_at or answer_by(mandate.created_at)
+    return expires - mandate.created_at <= timedelta(hours=settings.URGENT_RESPONSE_HOURS)
+
+
+def _deadline_line(case: Case) -> str:
+    d = legal_deadline(case)
+    if not d:
+        return ""
+    return f"Legal deadline in {d.days_left} day(s), calculated from legal rules. "
 
 
 # ---------- events ----------
 
 def on_requested(mandate: Mandate) -> None:
     case = mandate.case
-    notify(mandate.lawyer.user, "request.new", f"New case request: {_case_label(case)}",
-           f"Please accept or decline by {timezone.localtime(mandate.expires_at):%d %b %Y, %H:%M}. "
-           "If you do not answer, the request expires and the person may choose another lawyer.",
+    urgent = _is_urgent_request(mandate)
+    notify(mandate.lawyer.user, "request.new", f"{'URGENT: ' if urgent else ''}New case request: {_case_label(case)}",
+           f"{_deadline_line(case)}Please accept or decline by {timezone.localtime(mandate.expires_at):%d %b %Y, %H:%M}. "
+           f"The person may ask up to {settings.MAX_PARALLEL_REQUESTS} lawyers; the first to accept gets the case. "
+           "The case file is already prepared: facts, documents, deadlines and open questions.",
            _lawyer_url(case))
 
 
@@ -111,18 +141,20 @@ def sweep(now=None) -> dict:
     """Send due reminders and expire unanswered requests. Safe to run as often as you like."""
     now = now or timezone.now()
     stats = {"reminded": 0, "expired": 0}
-    hours = sorted(settings.REMINDER_AFTER_HOURS)
     for mandate in Mandate.objects.filter(status=Mandate.Status.REQUESTED).select_related("case__owner", "lawyer__user"):
         expires = mandate.expires_at or answer_by(mandate.created_at)
         if now >= expires:
             _expire(mandate, now)
             stats["expired"] += 1
             continue
+        urgent = _is_urgent_request(mandate)
+        hours = sorted(settings.URGENT_REMINDER_AFTER_HOURS if urgent else settings.REMINDER_AFTER_HOURS)
         due = sum(1 for h in hours if now >= mandate.created_at + timedelta(hours=h))
         if due > mandate.reminders_sent:
             left = max(1, int((expires - now).total_seconds() // 3600))
-            notify(mandate.lawyer.user, "request.reminder", f"Reminder: please answer a case request ({_case_label(mandate.case)})",
-                   f"The person is waiting for your answer. About {left} hour(s) left before the request expires.",
+            notify(mandate.lawyer.user, "request.reminder",
+                   f"{'URGENT ' if urgent else ''}Reminder: please answer a case request ({_case_label(mandate.case)})",
+                   f"{_deadline_line(mandate.case)}The person is waiting for your answer. About {left} hour(s) left before the request expires.",
                    _lawyer_url(mandate.case))
             Mandate.objects.filter(pk=mandate.pk).update(reminders_sent=due, last_reminder_at=now)
             record("mandate.reminder_sent", None, mandate, mandate.case, number=due)
