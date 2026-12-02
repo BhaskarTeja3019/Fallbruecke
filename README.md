@@ -11,6 +11,8 @@ legal deadlines and shows **verified lawyers** who fit. Lawyers receive a ready,
 Built with **Django 5.2 + HTMX + Tailwind** (compiled, no Node.js needed). All code is Python.
 All demo data is **invented**. Do not enter real personal data until the legal review and DPIA are done.
 
+**Live demo (invented data only):** https://fallbruecke-demo.onrender.com — use the demo buttons on the sign-in page. The free server sleeps when idle; the first visit can take about a minute.
+
 ## Quick start (5 minutes, no accounts or keys needed)
 
 Needs **Python 3.11+**. From the project folder:
