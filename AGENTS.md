@@ -20,7 +20,7 @@ Read this first, then open only the files you need. Do not scan the whole reposi
 - `intelligence/` rules: `extract.py`, `classify.py`, `guardrails.py` (advice filter, pseudonymise), `llm.py`; `evals/` accuracy test set
 - `legal/` case types, questions, deadline rules, statutes
 - `console/` admin pages (`accuracy_views.py` for the test set)
-- `core/` landing page, CSP middleware, `templatetags/ui.py` (`{% icon %}`, `{% badge %}`), management commands
+- `core/` landing page, help bot (`helpbot.py`: approved answers only, refuses legal questions; panel `partials/helpbot.html`, `/help/`), CSP middleware, `templatetags/ui.py` (`{% icon %}`, `{% badge %}`), management commands
 - `audit/` hash-chained audit log
 - `notifications/` in-app notifications + emails (`services.notify`); `cases/followups.py` reminders, expiry, taken, proposals
 - Gestures (small animations): CSS at the end of `frontend/assets/tailwind.css`, script at the end of `frontend/static/js/app.js`; landing page loop `data-loop` / `data-scene` / `data-goto`; other hooks `data-tabs` (switch), `data-count`, `.cta-pulse`, `data-reveal`, `data-countdown`, `data-grow`, `.hl`, `.envelope`. All switch off for reduced motion. Landing page stays short; display font is Inter 700/800.

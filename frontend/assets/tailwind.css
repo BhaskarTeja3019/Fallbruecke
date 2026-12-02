@@ -374,3 +374,27 @@ details[open] > :not(summary) { animation: enter 260ms var(--ease-smooth) both; 
 /* Lawyer choice: the ticked card is highlighted */
 .pick-box:has(input:checked) { border-color: var(--color-primary); background: var(--color-accent); }
 .pick-box:has(input:disabled) { opacity: .5; cursor: not-allowed; }
+
+/* Help bot: floating panel, bottom right. Approved answers only (core/helpbot.py). */
+.helpbot { position: fixed; right: 1rem; bottom: 1rem; z-index: 45; display: flex; flex-direction: column; align-items: flex-end; gap: .5rem; }
+.helpbot > summary { list-style: none; }
+.helpbot > summary::-webkit-details-marker { display: none; }
+.helpbot-launcher { display: inline-flex; align-items: center; gap: .5rem; cursor: pointer; border-radius: 9999px; padding: .7rem 1.1rem;
+  background: var(--color-primary); color: var(--color-primary-foreground); font-weight: 600; font-size: .9rem;
+  box-shadow: 0 8px 24px rgb(0 0 0 / .18); transition: transform .15s ease; }
+.helpbot-launcher:hover { transform: translateY(-1px); }
+.helpbot-launcher:focus-visible { outline: 2px solid var(--color-ring); outline-offset: 2px; }
+.helpbot[open] { flex-direction: column-reverse; }
+.helpbot-panel { width: min(23rem, calc(100vw - 2rem)); max-height: min(34rem, calc(100dvh - 6rem)); display: flex; flex-direction: column;
+  overflow: hidden; border: 1px solid var(--color-border); border-radius: 1rem; background: var(--color-card); box-shadow: 0 16px 40px rgb(0 0 0 / .2); }
+.helpbot-log { flex: 1; overflow-y: auto; padding: 1rem; display: flex; flex-direction: column; gap: .6rem; font-size: .9rem; }
+.helpbot-msg { max-width: 88%; padding: .6rem .8rem; border-radius: .9rem; line-height: 1.45; }
+.helpbot-bot { align-self: flex-start; background: var(--color-muted); border-bottom-left-radius: .25rem; }
+.helpbot-user { align-self: flex-end; background: var(--color-primary); color: var(--color-primary-foreground); border-bottom-right-radius: .25rem; }
+.helpbot-danger { background: var(--color-danger-soft); border: 1px solid var(--color-destructive); }
+.helpbot-chip { border: 1px solid var(--color-border); border-radius: 9999px; padding: .3rem .7rem; font-size: .8rem; background: var(--color-card); text-align: left; }
+.helpbot-chip:hover { background: var(--color-accent); color: var(--color-accent-foreground); }
+.helpbot-form { display: flex; gap: .5rem; align-items: center; border-top: 1px solid var(--color-border); padding: .6rem; }
+.helpbot-input { flex: 1; min-width: 0; border: 1px solid var(--color-input); border-radius: .6rem; padding: .5rem .7rem; background: var(--color-background); font-size: .9rem; }
+.helpbot-input:focus { outline: 2px solid var(--color-ring); outline-offset: 0; }
+@media print { .helpbot { display: none; } }

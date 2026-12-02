@@ -1,0 +1,24 @@
+{% extends "base.html" %}{% load ui %}
+{% block title %}Help{% endblock %}
+{% block body %}
+<main class="mx-auto flex max-w-2xl flex-col gap-6 px-4 py-10">
+  <a href="{% url 'core:landing' %}" class="link text-sm">← Fallbrücke</a>
+  <h1 class="font-display text-3xl font-extrabold">Help</h1>
+  <p class="text-muted-foreground">Answers about how Fallbrücke works. Not legal advice: for your own situation, ask a lawyer.</p>
+  {% if reply %}
+  <section class="card flex flex-col gap-2 p-5">
+    <p class="text-muted-foreground text-sm">You asked: {{ question }}</p>
+    <p>{{ reply.text }}</p>
+  </section>
+  {% endif %}
+  <form method="post" action="{% url 'core:help_ask' %}" class="flex gap-2">{% csrf_token %}
+    <label class="sr-only" for="help-q">Your question</label>
+    <input id="help-q" name="q" maxlength="300" required class="helpbot-input" placeholder="Ask about costs, deadlines, lawyers…">
+    <button class="btn btn-primary" type="submit">Ask</button>
+  </form>
+  <dl class="divide-y border-y">{% for a in answers %}
+    <div class="py-4"><dt class="font-semibold">{{ a.question }}</dt><dd class="text-muted-foreground mt-1">{{ a.text }}</dd></div>
+  {% endfor %}</dl>
+</main>
+{% endblock %}
+{% block helpbot %}{% endblock %}

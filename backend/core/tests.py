@@ -221,3 +221,81 @@ class DemoLawyerListTests(TestCase):
         self.client.force_login(lena)
         page = self.client.get(reverse("cases:lawyers", args=[case.pk])).content.decode()
         self.assertGreaterEqual(page.count("data-pick-box"), 6)
+
+
+class HelpBotTests(TestCase):
+    """The help bot answers only from approved answers, never gives legal advice, and stores nothing."""
+
+    def ask(self, q, htmx=True):
+        headers = {"HTTP_HX_REQUEST": "true"} if htmx else {}
+        return self.client.post(reverse("core:help_ask"), {"q": q}, **headers).content.decode()
+
+    def test_every_approved_answer_passes_the_advice_filter(self):
+        from core.helpbot import ANSWERS, DANGER_REPLY, GREETING_REPLY, LEGAL_REPLY, UNSURE_REPLY
+        from intelligence.guardrails import is_advice
+
+        for text in [a.text for a in ANSWERS] + [LEGAL_REPLY, DANGER_REPLY, GREETING_REPLY, UNSURE_REPLY]:
+            self.assertFalse(is_advice(text), text)
+
+    def test_common_questions_find_the_right_answer(self):
+        from core.helpbot import ask
+
+        cases = {"how much does it cost": "cost", "Was kostet das?": "cost", "how do i pick a lawyer": "lawyers",
+                 "who sees my data": "privacy", "how are deadlines calculated": "deadline", "are lawyers real": "verified",
+                 "what happens after i send": "after-send", "do you use chatgpt": "ai", "do you speak turkish": "language",
+                 "can i delete my account": "delete", "Datenschutz": "privacy", "is this a demo": "demo",
+                 "Wie wähle ich einen Anwalt?": "lawyers", "Wer sieht meine Daten?": "privacy", "Wie fange ich an?": "start"}
+        for q, key in cases.items():
+            r = ask(q)
+            self.assertEqual((r.kind, r.answer.key), ("answer", key), q)
+        self.assertEqual(ask("what do lawyers pay", "lawyers").answer.key, "plans")
+
+    def test_legal_questions_are_refused_and_point_to_a_lawyer(self):
+        from core.helpbot import ask
+
+        for q in ["should i sign the termination agreement", "is my dismissal legal", "will i win", "how much severance will i get",
+                  "Soll ich klagen?", "Habe ich Anspruch auf Abfindung?", "can I refuse the rent increase"]:
+            self.assertEqual(ask(q).kind, "legal", q)
+        page = self.ask("is my dismissal legal")
+        self.assertIn("only a lawyer", page.lower())
+        self.assertIn("/accounts/register/", page)
+
+    def test_danger_gets_emergency_numbers(self):
+        page = self.ask("my husband hits me")
+        self.assertIn("110", page)
+        self.assertIn("112", page)
+
+    def test_unknown_question_offers_suggestions_and_the_question_is_escaped(self):
+        page = self.ask("<script>alert(1)</script> blah")
+        self.assertNotIn("<script>alert", page)
+        self.assertIn("&lt;script&gt;", page)
+        self.assertIn("helpbot-chip", page)
+
+    def test_questions_are_not_stored(self):
+        from django.apps import apps
+
+        before = {m: m.objects.count() for m in apps.get_models()}
+        self.ask("how much does it cost")
+        after = {m: m.objects.count() for m in apps.get_models()}
+        changed = [m.__name__ for m in before if before[m] != after[m] and m.__name__ != "Session"]
+        self.assertEqual(changed, [])
+
+    def test_rate_limit(self):
+        from django.core.cache import cache
+
+        cache.clear()
+        for _ in range(30):
+            self.ask("cost")
+        self.assertIn("a lot of questions", self.ask("cost"))
+
+    def test_panel_is_on_the_landing_page_without_inline_script(self):
+        page = self.client.get(reverse("core:landing")).content.decode()
+        self.assertIn("data-helpbot", page)
+        self.assertIn('hx-post="/help/ask/"', page)
+        self.assertNotIn("<script>", page.split("</head>")[1])
+
+    def test_works_without_javascript(self):
+        page = self.ask("how much does it cost", htmx=False)
+        self.assertIn("<h1", page)
+        self.assertIn("free for you", page)
+        self.assertEqual(self.client.get(reverse("core:help")).status_code, 200)

@@ -1,0 +1,7 @@
+{% if question %}<div class="helpbot-msg helpbot-user">{{ question }}</div>{% endif %}
+<div class="helpbot-msg helpbot-bot{% if reply.kind == 'danger' %} helpbot-danger{% endif %}">
+  {{ reply.text }}
+  {% if reply.answer.link %}<a class="link mt-1 block text-sm font-medium" href="{% url reply.answer.link.1 %}{% if reply.answer.key == 'for-lawyers' %}?as=lawyer{% endif %}">{{ reply.answer.link.0 }} →</a>{% endif %}
+  {% if reply.kind == 'legal' %}<a class="link mt-1 block text-sm font-medium" href="{% url 'accounts:register' %}">Start your case →</a>{% endif %}
+</div>
+{% include "partials/helpbot_chips.html" with items=reply.suggestions %}
