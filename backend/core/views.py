@@ -1,4 +1,5 @@
 from django.shortcuts import redirect, render
+from django.views.decorators.http import require_POST
 
 from legal.catalog import AREAS, CASE_TYPES, case_types_for
 
@@ -87,3 +88,49 @@ def privacy_notice(request):
 
 def not_found(request, exception=None):
     return render(request, "core/404.html", status=404)
+
+
+# ---------- Help bot (approved answers only, no legal advice; see core/helpbot.py) ----------
+
+HELP_PER_10_MIN = 30
+
+
+def _help_over_limit(request) -> bool:
+    from django.core.cache import cache
+
+    if not request.session.session_key:
+        request.session.save()
+    key = f"helpbot:{request.session.session_key}"
+    count = cache.get(key, 0)
+    if count >= HELP_PER_10_MIN:
+        return True
+    try:
+        cache.incr(key)
+    except ValueError:
+        cache.set(key, 1, 600)
+    return False
+
+
+def _help_audience(request) -> str:
+    return "lawyers" if request.user.is_authenticated and request.user.is_lawyer else "people"
+
+
+@require_POST
+def help_ask(request):
+    from . import helpbot
+
+    question = " ".join(request.POST.get("q", "").split())[:300]
+    if _help_over_limit(request):
+        reply = helpbot.Reply("unsure", "You have asked a lot of questions in a short time. Please try again in a few minutes.")
+    else:
+        reply = helpbot.ask(question, _help_audience(request))
+    ctx = {"question": question, "reply": reply}
+    if request.headers.get("HX-Request"):
+        return render(request, "core/helpbot_reply.html", ctx)
+    return render(request, "core/help.html", {**ctx, "answers": helpbot.ANSWERS})
+
+
+def help_page(request):
+    from . import helpbot
+
+    return render(request, "core/help.html", {"answers": helpbot.ANSWERS})

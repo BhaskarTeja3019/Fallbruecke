@@ -202,3 +202,11 @@ def emph(value):
         format_html('<strong class="hl font-semibold text-foreground">{}</strong>', p) if i % 2 else conditional_escape(p)
         for i, p in enumerate(parts)
     ))
+
+
+@register.inclusion_tag("partials/helpbot.html", takes_context=True)
+def helpbot(context):
+    """The floating help bot: approved answers about how Fallbrücke works, never legal advice."""
+    from core.helpbot import BY_KEY, GREETING_REPLY, STARTERS
+
+    return {"greeting": GREETING_REPLY, "starters": [BY_KEY[k] for k in STARTERS], "csrf_token": context.get("csrf_token")}

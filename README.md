@@ -33,9 +33,11 @@ The password for every demo account is `advocate-demo-2026`.
 **Mara Schulz**. It arrives already prepared: facts with their source sentences, deadlines, open questions and a
 draft first message. Or sign in as **Lena Fischer** (client) and upload `database/seed/samples/sample-dismissal-letter.pdf`.
 
+**Help bot:** the "Questions?" button on every page answers questions about how Fallbrücke works from a fixed list of approved answers (English, understands common German questions). It never answers legal questions about a person's own situation and points to a lawyer instead; questions are not stored.
+
 **Choosing lawyers:** `seed_demo` also adds about 200 invented lawyers (18 areas of law, 12 cities, mixed languages and plans). After a client confirms a case, the **Lawyer** tab lists up to 12 matching lawyers and the client ticks up to 6 and sends the case to all of them at once; the first to accept gets it. `python manage.py seed_demo --lawyers 0` skips the extra lawyers.
 
-**Run the tests:** `python manage.py test` (184 tests). **AI accuracy test set:** `python manage.py ai_accuracy`.
+**Run the tests:** `python manage.py test` (193 tests). **AI accuracy test set:** `python manage.py ai_accuracy`.
 
 **What it does:** a person describes a legal problem and uploads a letter. The platform reads it, sorts it into
 one of 66 case types, asks the right questions, works out deadlines from legal rules (never from AI) and shows

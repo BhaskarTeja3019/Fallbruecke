@@ -1,0 +1,21 @@
+{% load ui %}<details class="helpbot" data-helpbot>
+  <summary class="helpbot-launcher" aria-label="Open help: questions about Fallbrücke">{% icon 'message-square' 'size-5' %}<span>Questions?</span></summary>
+  <section class="helpbot-panel" aria-label="Help">
+    <header class="flex items-start justify-between gap-3 border-b px-4 py-3">
+      <div class="flex flex-col">
+        <span class="font-semibold">Help</span>
+        <span class="text-muted-foreground text-xs">Answers about how Fallbrücke works. Not legal advice. Questions are not stored.</span>
+      </div>
+    </header>
+    <div id="helpbot-log" class="helpbot-log" aria-live="polite">
+      <div class="helpbot-msg helpbot-bot">{{ greeting }}</div>
+      {% include "partials/helpbot_chips.html" with items=starters %}
+    </div>
+    <form class="helpbot-form" method="post" action="{% url 'core:help_ask' %}" hx-post="{% url 'core:help_ask' %}" hx-target="#helpbot-log" hx-swap="beforeend" data-helpbot-form>
+      {% csrf_token %}
+      <label class="sr-only" for="helpbot-q">Your question</label>
+      <input id="helpbot-q" name="q" maxlength="300" required autocomplete="off" class="helpbot-input" placeholder="Ask about costs, deadlines, lawyers…">
+      <button type="submit" class="btn btn-primary btn-sm" aria-label="Send">{% icon 'send' 'size-4' %}</button>
+    </form>
+  </section>
+</details>

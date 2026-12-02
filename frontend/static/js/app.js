@@ -472,3 +472,22 @@ document.addEventListener("click", function (e) {
   if (document.readyState !== "loading") init(); else document.addEventListener("DOMContentLoaded", function () { init(); });
   document.addEventListener("htmx:afterSwap", function (e) { init(e.target); });
 })();
+
+// Help bot: clear the box after asking, keep the newest answer in view, focus the box when the panel opens.
+(function () {
+  function log() { return document.getElementById("helpbot-log"); }
+  document.addEventListener("htmx:afterSwap", function (e) {
+    var l = log();
+    if (l && e.target === l) l.scrollTop = l.scrollHeight;
+  });
+  document.addEventListener("htmx:afterRequest", function (e) {
+    var f = e.target.closest && e.target.closest("[data-helpbot-form]");
+    if (f && e.detail.successful) f.reset();
+  });
+  document.addEventListener("toggle", function (e) {
+    if (e.target.matches && e.target.matches("[data-helpbot]") && e.target.open) {
+      var q = document.getElementById("helpbot-q");
+      if (q) q.focus();
+    }
+  }, true);
+})();
