@@ -244,3 +244,28 @@ class ClassifierContextTests(TestCase):
 
         self.assertFalse(is_advice("A lawyer can check whether the dismissal was lawful."))
         self.assertTrue(is_advice("The dismissal was unlawful."))
+
+
+class DocumentPrecisionTests(TestCase):
+    """Found with the invented test packs: the right letter wins, and authorities are recognised as senders."""
+
+    def test_newest_main_letter_wins_over_an_old_contract(self):
+        from intelligence.crosscheck import merge_document_facts
+
+        merged = merge_document_facts([
+            {"name": "Arbeitsvertrag.pdf", "doc_type": "letter", "letter_date": "2019-02-12", "sender": "Havelpark Spedition GmbH"},
+            {"name": "Kuendigung.pdf", "doc_type": "letter", "letter_date": "2026-11-16", "end_date": "2027-01-31", "sender": "Havelpark Spedition GmbH"},
+        ])
+        self.assertEqual(merged["letter_date"], "2026-11-16")
+        self.assertEqual(merged["letter_date__source"], "Kuendigung.pdf")
+        # a letter still wins over a newer non-letter document
+        merged = merge_document_facts([{"name": "photo.jpg", "doc_type": "other", "letter_date": "2026-11-20"},
+                                       {"name": "Bescheid.pdf", "doc_type": "authority", "letter_date": "2026-11-10"}])
+        self.assertEqual(merged["letter_date"], "2026-11-10")
+
+    def test_authorities_are_found_as_sender(self):
+        from intelligence.extract import extract_facts
+
+        for head in ("Polizei Berlin – Bußgeldstelle", "Versorgungsamt Hamburg", "Landesamt für Gesundheit und Soziales", "Familienkasse Berlin"):
+            facts = extract_facts(f"{head}\nMagazinstraße 3\n10179 Berlin\nBerlin, 13.11.2026\nBußgeldbescheid")
+            self.assertEqual(facts.get("sender"), head, head)
